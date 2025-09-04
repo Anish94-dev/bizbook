@@ -1,0 +1,368 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home - BIZBOOK{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden bg-white">
+        <div class="max-w-7xl mx-auto">
+            <div class="relative z-10 pb-8 bg-white sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32">
+                <svg class="hidden lg:block absolute right-0 inset-y-0 h-full w-48 text-white transform translate-x-1/2" fill="currentColor" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <polygon points="50,0 100,0 50,100 0,100" />
+                </svg>
+
+                <div class="relative pt-6 px-4 sm:px-6 lg:px-8"></div>
+
+                <main class="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 lg:mt-20 lg:px-8 xl:mt-28">
+                    <div class="sm:text-center lg:text-left">
+                        <h1 class="text-4xl tracking-tight font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
+                            <span class="block xl:inline">Connect Your</span>
+                            <span class="block text-indigo-600 xl:inline">Business World</span>
+                        </h1>
+                        <p class="mt-3 text-base text-gray-500 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
+                            The ultimate professional platform where businesses connect, share engaging content, and grow together. Join thousands of entrepreneurs building the future.
+                        </p>
+                        <div class="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
+                            <div class="rounded-md shadow">
+                                <a href="{% url 'accounts:register' %}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 md:py-4 md:text-lg md:px-10 transition-all duration-200 transform hover:scale-105">
+                                    Get Started Free
+                                </a>
+                            </div>
+                            <div class="mt-3 sm:mt-0 sm:ml-3">
+                                <a href="{% url 'business:directory' %}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-indigo-700 bg-indigo-100 hover:bg-indigo-200 md:py-4 md:text-lg md:px-10 transition-all duration-200">
+                                    Explore Businesses
+                                </a>
+                            </div>
+                            {% if user.is_authenticated %}
+                            <div class="mt-3 sm:mt-0 sm:ml-3">
+                                <a href="{% url 'accounts:feed' %}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-indigo-700 bg-white hover:bg-gray-50 md:py-4 md:text-lg md:px-10 transition-all duration-200">
+                                    Go To Your Feed
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+        <div class="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
+            <div class="h-56 w-full bg-gradient-to-r from-purple-600 via-pink-500 to-blue-600 sm:h-72 md:h-96 lg:w-full lg:h-full flex items-center justify-center">
+                <div class="text-center text-white">
+                    <div class="grid grid-cols-2 gap-4 max-w-sm mx-auto">
+                        <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover-lift">
+                            <i data-feather="users" class="h-8 w-8 mx-auto mb-2"></i>
+                            <div class="text-2xl font-bold">10K+</div>
+                            <div class="text-sm opacity-90">Businesses</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover-lift">
+                            <i data-feather="trending-up" class="h-8 w-8 mx-auto mb-2"></i>
+                            <div class="text-2xl font-bold">50K+</div>
+                            <div class="text-sm opacity-90">Connections</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover-lift">
+                            <i data-feather="video" class="h-8 w-8 mx-auto mb-2"></i>
+                            <div class="text-2xl font-bold">100K+</div>
+                            <div class="text-sm opacity-90">Reels</div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 hover-lift">
+                            <i data-feather="globe" class="h-8 w-8 mx-auto mb-2"></i>
+                            <div class="text-2xl font-bold">Global</div>
+                            <div class="text-sm opacity-90">Reach</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl">
+                    Everything You Need to Grow
+                </h2>
+                <p class="mt-4 text-xl text-gray-600">
+                    Powerful features designed for modern businesses
+                </p>
+            </div>
+
+            <div class="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                <!-- Business Profiles -->
+                <div class="card p-8 hover-lift hover-glow text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="briefcase" class="h-8 w-8 text-indigo-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Business Profiles</h3>
+                    <p class="text-gray-600">
+                        Create comprehensive business profiles with verification, reviews, and detailed information to attract customers.
+                    </p>
+                </div>
+
+                <!-- Content Creation -->
+                <div class="card p-8 hover-lift hover-glow text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="video" class="h-8 w-8 text-indigo-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Engaging Content</h3>
+                    <p class="text-gray-600">
+                        Share posts, create TikTok-style reels, and engage your audience with multimedia content that converts.
+                    </p>
+                </div>
+
+                <!-- Advertisement Platform -->
+                <div class="card p-8 hover-lift hover-glow text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="target" class="h-8 w-8 text-indigo-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Smart Advertising</h3>
+                    <p class="text-gray-600">
+                        Run targeted ad campaigns with advanced analytics and reach your ideal customers effectively.
+                    </p>
+                </div>
+
+                <!-- Social Networking -->
+                <div class="card p-8 hover-lift hover-glow text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="users" class="h-8 w-8 text-indigo-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Professional Network</h3>
+                    <p class="text-gray-600">
+                        Connect with other businesses, form partnerships, and build valuable professional relationships.
+                    </p>
+                </div>
+
+                <!-- Real-time Messaging -->
+                <div class="card p-8 hover-lift hover-glow text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="message-circle" class="h-8 w-8 text-indigo-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Direct Messaging</h3>
+                    <p class="text-gray-600">
+                        Communicate directly with customers and partners through our real-time messaging system.
+                    </p>
+                </div>
+
+                <!-- Analytics & Insights -->
+                <div class="card p-8 hover-lift hover-glow text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="bar-chart" class="h-8 w-8 text-indigo-600"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">Analytics & Insights</h3>
+                    <p class="text-gray-600">
+                        Track your performance with detailed analytics and insights to grow your business strategically.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trending Businesses -->
+    <section class="py-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-extrabold text-gray-900 sm:text-4xl">
+                    Trending Businesses
+                </h2>
+                <p class="mt-4 text-xl text-gray-600">
+                    Discover businesses that are making waves
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <!-- Business Card 1 -->
+                <div class="business-card">
+                    <div class="business-card-header">
+                        <div class="business-logo bg-gradient-primary rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                            TC
+                        </div>
+                        <div class="business-info flex-1">
+                            <h3>TechCorp Solutions</h3>
+                            <p class="badge badge-green">Verified</p>
+                            <div class="business-stats">
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="users" class="h-4 w-4"></i>
+                                    <span>1.2K followers</span>
+                                </span>
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="star" class="h-4 w-4"></i>
+                                    <span>4.8</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="business-description">
+                        Leading technology solutions provider specializing in cloud infrastructure and digital transformation.
+                    </p>
+                    <div class="business-actions">
+                        <button class="btn-primary flex-1" data-follow-btn data-user-id="1">Follow</button>
+                        <button class="btn-ghost">
+                            <i data-feather="message-circle" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Business Card 2 -->
+                <div class="business-card">
+                    <div class="business-card-header">
+                        <div class="business-logo bg-gradient-success rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                            GF
+                        </div>
+                        <div class="business-info flex-1">
+                            <h3>Green Future Foods</h3>
+                            <p class="badge badge-green">Verified</p>
+                            <div class="business-stats">
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="users" class="h-4 w-4"></i>
+                                    <span>2.5K followers</span>
+                                </span>
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="star" class="h-4 w-4"></i>
+                                    <span>4.9</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="business-description">
+                        Sustainable food production company focused on organic farming and eco-friendly packaging solutions.
+                    </p>
+                    <div class="business-actions">
+                        <button class="btn-primary flex-1" data-follow-btn data-user-id="2">Follow</button>
+                        <button class="btn-ghost">
+                            <i data-feather="message-circle" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Business Card 3 -->
+                <div class="business-card">
+                    <div class="business-card-header">
+                        <div class="business-logo bg-gradient-warning rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                            DS
+                        </div>
+                        <div class="business-info flex-1">
+                            <h3>Design Studio Pro</h3>
+                            <p class="badge badge-green">Verified</p>
+                            <div class="business-stats">
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="users" class="h-4 w-4"></i>
+                                    <span>3.8K followers</span>
+                                </span>
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="star" class="h-4 w-4"></i>
+                                    <span>5.0</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="business-description">
+                        Creative design agency specializing in brand identity, web design, and digital marketing solutions.
+                    </p>
+                    <div class="business-actions">
+                        <button class="btn-primary flex-1" data-follow-btn data-user-id="3">Follow</button>
+                        <button class="btn-ghost">
+                            <i data-feather="message-circle" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Business Card 4 -->
+                <div class="business-card">
+                    <div class="business-card-header">
+                        <div class="business-logo bg-gradient-danger rounded-lg flex items-center justify-center text-white font-bold text-xl">
+                            FF
+                        </div>
+                        <div class="business-info flex-1">
+                            <h3>Fitness First Gym</h3>
+                            <p class="badge badge-green">Verified</p>
+                            <div class="business-stats">
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="users" class="h-4 w-4"></i>
+                                    <span>5.2K followers</span>
+                                </span>
+                                <span class="flex items-center space-x-1">
+                                    <i data-feather="star" class="h-4 w-4"></i>
+                                    <span>4.7</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="business-description">
+                        Premium fitness center offering personal training, group classes, and wellness programs.
+                    </p>
+                    <div class="business-actions">
+                        <button class="btn-primary flex-1" data-follow-btn data-user-id="4">Follow</button>
+                        <button class="btn-ghost">
+                            <i data-feather="message-circle" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-12">
+                <a href="{% url 'business:directory' %}" class="btn-secondary">
+                    View All Businesses
+                    <i data-feather="arrow-right" class="ml-2 h-4 w-4"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600">
+        <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
+            <h2 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                <span class="block">Ready to grow your business?</span>
+                <span class="block text-pink-200">Start connecting today.</span>
+            </h2>
+            <div class="mt-8 flex lg:mt-0 lg:flex-shrink-0">
+                <div class="inline-flex rounded-md shadow">
+                    <a href="{% url 'accounts:register' %}" class="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-indigo-600 bg-white hover:bg-gray-50 transition-all duration-200 transform hover:scale-105">
+                        Get Started
+                    </a>
+                </div>
+                <div class="ml-3 inline-flex rounded-md shadow">
+                    <a href="#" class="inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-white bg-pink-500 hover:bg-pink-400 transition-all duration-200">
+                        Learn More
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate hero stats on scroll
+    const stats = document.querySelectorAll('.hover-lift');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animationDelay = `${Array.from(stats).indexOf(entry.target) * 0.1}s`;
+                entry.target.classList.add('animate-fade-in');
+            }
+        });
+    });
+    
+    stats.forEach(stat => observer.observe(stat));
+    
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

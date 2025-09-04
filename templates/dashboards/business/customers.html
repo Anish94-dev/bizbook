@@ -1,0 +1,362 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Customer Management{% endblock %}
+{% block dashboard_title %}Customer Management{% endblock %}
+{% block dashboard_subtitle %}{{ current_business.name }} - Manage Your Customers{% endblock %}
+
+{% block content %}
+<div class="space-y-6" 
+     data-customers-config="true"
+     data-business-id="{{ current_business.id }}">
+    
+    <!-- Header Actions -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-900">Customer Management</h2>
+            <p class="text-sm text-gray-600">View and manage your business followers and customers</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <div class="relative">
+                <input type="text" id="searchCustomers" placeholder="Search customers..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                    <i data-feather="search" class="h-4 w-4 text-gray-400"></i>
+                </div>
+            </div>
+            <select class="border-gray-300 rounded-lg text-sm" onchange="filterCustomers(this.value)">
+                <option value="all">All Customers</option>
+                <option value="followers">Followers Only</option>
+                <option value="reviewers">Reviewers Only</option>
+                <option value="recent">Recent Activity</option>
+            </select>
+            <button onclick="exportCustomers()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                <i data-feather="download" class="h-4 w-4 mr-2"></i>
+                Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Customer Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="users" class="h-5 w-5 text-blue-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Total Followers</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ followers_count|default:0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="star" class="h-5 w-5 text-green-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Reviews</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ reviews_count|default:0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="user-plus" class="h-5 w-5 text-purple-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">New This Month</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ new_followers_month|default:0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="activity" class="h-5 w-5 text-yellow-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Avg Rating</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ avg_rating|default:0|floatformat:1 }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Table -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-medium text-gray-900">Customer List</h3>
+                <div class="text-sm text-gray-500">{{ customers.count }} customer{{ customers.count|pluralize }}</div>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            {% if customers %}
+                <table class="min-w-full divide-y divide-gray-200" id="customersTable">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Following Since</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reviews</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Engagement</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for customer in customers %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    {% if customer.user.profile_picture %}
+                                        <img class="h-10 w-10 rounded-full object-cover" src="{{ customer.user.profile_picture.url }}" alt="{{ customer.user.get_full_name }}">
+                                    {% else %}
+                                        <div class="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
+                                            <span class="text-white font-semibold text-sm">{{ customer.user.first_name.0|default:customer.user.username.0|upper }}</span>
+                                        </div>
+                                    {% endif %}
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900">{{ customer.user.get_full_name|default:customer.user.username }}</div>
+                                        <div class="text-sm text-gray-500">{{ customer.user.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex flex-col space-y-1">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        <i data-feather="user-check" class="h-3 w-3 mr-1"></i>
+                                        Follower
+                                    </span>
+                                    {% if customer.has_reviewed %}
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                        <i data-feather="star" class="h-3 w-3 mr-1"></i>
+                                        Reviewer
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                {{ customer.created_at|date:"M d, Y" }}
+                                <div class="text-xs text-gray-400">{{ customer.created_at|timesince }} ago</div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-900">
+                                {% if customer.review_count %}
+                                    <div class="flex items-center">
+                                        <span class="mr-2">{{ customer.review_count }}</span>
+                                        <div class="flex items-center">
+                                            {% for i in "12345" %}
+                                                <i data-feather="star" class="h-3 w-3 {% if forloop.counter <= customer.avg_rating %}text-yellow-400 fill-current{% else %}text-gray-300{% endif %}"></i>
+                                            {% endfor %}
+                                        </div>
+                                        <span class="ml-1 text-xs text-gray-500">({{ customer.avg_rating|floatformat:1 }})</span>
+                                    </div>
+                                {% else %}
+                                    <span class="text-gray-400">No reviews</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 text-sm">
+                                {% with engagement=customer.engagement_score %}
+                                <div class="flex items-center">
+                                    <div class="flex-1 bg-gray-200 rounded-full h-2 mr-2">
+                                        <div class="h-2 rounded-full {% if engagement >= 80 %}bg-green-500{% elif engagement >= 50 %}bg-yellow-500{% else %}bg-red-500{% endif %} engagement-indicator" data-width="{{ engagement }}"></div>
+                                    </div>
+                                    <span class="text-xs font-medium">{{ engagement }}%</span>
+                                </div>
+                                {% endwith %}
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="flex items-center space-x-2">
+                                    <button data-action="view-customer" data-customer-id="{{ customer.user.id }}" class="text-blue-600 hover:text-blue-700">View</button>
+                                    <span class="text-gray-300">|</span>
+                                    <button data-action="message-customer" data-customer-id="{{ customer.user.id }}" class="text-green-600 hover:text-green-700">Message</button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- Pagination -->
+                {% if is_paginated %}
+                <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                    <div class="flex-1 flex justify-between sm:hidden">
+                        {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">Previous</a>
+                        {% endif %}
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">Next</a>
+                        {% endif %}
+                    </div>
+                    <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                        <div>
+                            <p class="text-sm text-gray-700">
+                                Showing <span class="font-medium">{{ page_obj.start_index }}</span> to <span class="font-medium">{{ page_obj.end_index }}</span> of <span class="font-medium">{{ page_obj.paginator.count }}</span> results
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+            {% else %}
+                <div class="text-center py-16">
+                    <div class="mx-auto w-24 h-24 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-8">
+                        <i data-feather="users" class="h-12 w-12 text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">No Customers Yet</h3>
+                    <p class="text-gray-600 mb-8 max-w-md mx-auto">
+                        Start sharing content and engaging with users to build your customer base.
+                    </p>
+                    <a href="{% url 'content:create' %}" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-lg text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-200">
+                        <i data-feather="edit" class="h-5 w-5 mr-2"></i>
+                        Create Content
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Customer Insights -->
+    {% if customers %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Customer Activity -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Recent Customer Activity</h3>
+            {% if recent_activities %}
+                <div class="space-y-4 max-h-80 overflow-y-auto">
+                    {% for activity in recent_activities %}
+                    <div class="flex items-start space-x-3">
+                        {% if activity.user.profile_picture %}
+                            <img class="h-8 w-8 rounded-full object-cover" src="{{ activity.user.profile_picture.url }}" alt="{{ activity.user.get_full_name }}">
+                        {% else %}
+                            <div class="h-8 w-8 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center">
+                                <span class="text-white font-semibold text-xs">{{ activity.user.first_name.0|default:activity.user.username.0|upper }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center space-x-2">
+                                <p class="text-sm font-medium text-gray-900">{{ activity.user.get_full_name|default:activity.user.username }}</p>
+                                <span class="text-xs text-gray-500">{{ activity.created_at|timesince }} ago</span>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-1">
+                                {% if activity.activity_type == 'follow' %}
+                                    <i data-feather="user-plus" class="h-3 w-3 inline mr-1 text-green-500"></i>
+                                    Started following your business
+                                {% elif activity.activity_type == 'review' %}
+                                    <i data-feather="star" class="h-3 w-3 inline mr-1 text-yellow-500"></i>
+                                    Left a {{ activity.rating }}-star review
+                                {% elif activity.activity_type == 'like' %}
+                                    <i data-feather="heart" class="h-3 w-3 inline mr-1 text-red-500"></i>
+                                    Liked your post
+                                {% elif activity.activity_type == 'comment' %}
+                                    <i data-feather="message-circle" class="h-3 w-3 inline mr-1 text-blue-500"></i>
+                                    Commented on your post
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-8 text-gray-400">
+                    <i data-feather="activity" class="h-12 w-12 mx-auto mb-2"></i>
+                    <p>No recent activity</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Top Customers -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Top Engaged Customers</h3>
+            {% if top_customers %}
+                <div class="space-y-4">
+                    {% for customer in top_customers %}
+                    <div class="flex items-center justify-between p-3 rounded-lg border border-gray-100 hover:border-gray-200 transition-colors">
+                        <div class="flex items-center space-x-3">
+                            {% if customer.user.profile_picture %}
+                                <img class="h-10 w-10 rounded-full object-cover" src="{{ customer.user.profile_picture.url }}" alt="{{ customer.user.get_full_name }}">
+                            {% else %}
+                                <div class="h-10 w-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                                    <span class="text-white font-semibold text-sm">{{ customer.user.first_name.0|default:customer.user.username.0|upper }}</span>
+                                </div>
+                            {% endif %}
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">{{ customer.user.get_full_name|default:customer.user.username }}</p>
+                                <p class="text-xs text-gray-500">{{ customer.total_interactions }} interactions</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            {% if customer.avg_rating %}
+                            <div class="flex items-center">
+                                {% for i in "12345" %}
+                                    <i data-feather="star" class="h-3 w-3 {% if forloop.counter <= customer.avg_rating %}text-yellow-400 fill-current{% else %}text-gray-300{% endif %}"></i>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <button data-action="view-customer" data-customer-id="{{ customer.user.id }}" class="text-blue-600 hover:text-blue-700 text-xs">View</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-8 text-gray-400">
+                    <i data-feather="users" class="h-12 w-12 mx-auto mb-2"></i>
+                    <p>No customer engagement data</p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Customer Detail Modal -->
+<div id="customerModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+            <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="flex items-center mb-4">
+                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
+                        <i data-feather="user" class="h-6 w-6 text-blue-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="customerModalTitle">Customer Details</h3>
+                    </div>
+                </div>
+                <div id="customerModalContent">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </div>
+            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button type="button" onclick="closeCustomerModal()" class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-gray-600 text-base font-medium text-white hover:bg-gray-700 sm:ml-3 sm:w-auto sm:text-sm">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/business_customers.js' %}"></script>
+{% endblock %}

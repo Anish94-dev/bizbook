@@ -1,0 +1,590 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Business Dashboard{% endblock %}
+{% block dashboard_title %}Business Dashboard{% endblock %}
+{% block dashboard_subtitle %}{% if current_business %}{{ current_business.name }}{% else %}Create Your Business Profile{% endif %}{% endblock %}
+
+{% block sidebar_nav %}
+<div class="px-4">
+    {% if current_business %}
+    <!-- Business Selector -->
+    {% if user_businesses.count > 1 %}
+    <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Switch Business</label>
+        <select onchange="switchBusiness(this.value)" class="w-full text-sm border-gray-300 rounded-lg">
+            {% for business in user_businesses %}
+            <option value="{{ business.id }}" {% if business.id == current_business.id %}selected{% endif %}>
+                {{ business.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    
+    <div class="space-y-1">
+        <a href="{% url 'business_dashboard:dashboard' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm font-medium text-gray-900 bg-blue-50 border-r-2 border-blue-500 rounded-lg">
+            <i data-feather="home" class="h-4 w-4 mr-3 text-blue-600"></i>
+            Overview
+        </a>
+        
+        <a href="{% url 'business_dashboard:profile' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+            <i data-feather="building" class="h-4 w-4 mr-3"></i>
+            Business Profile
+        </a>
+        
+        <a href="{% url 'business_dashboard:analytics' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+            <i data-feather="trending-up" class="h-4 w-4 mr-3"></i>
+            Analytics
+        </a>
+        
+        <a href="{% url 'business_dashboard:content' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+            <i data-feather="edit" class="h-4 w-4 mr-3"></i>
+            Content
+        </a>
+        
+        <a href="{% url 'business_dashboard:customers' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+            <i data-feather="users" class="h-4 w-4 mr-3"></i>
+            Customers
+        </a>
+    </div>
+    {% else %}
+    <!-- No Business Navigation -->
+    <div class="space-y-1">
+        <a href="{% url 'business_dashboard:dashboard' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm font-medium text-gray-900 bg-blue-50 border-r-2 border-blue-500 rounded-lg">
+            <i data-feather="home" class="h-4 w-4 mr-3 text-blue-600"></i>
+            Get Started
+        </a>
+        
+        <a href="{% url 'business_dashboard:create_business' %}" class="sidebar-nav-link flex items-center px-3 py-2 text-sm text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors">
+            <i data-feather="plus-circle" class="h-4 w-4 mr-3"></i>
+            Create Business
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block page_title %}
+    {% if current_business %}{{ current_business.name }} Dashboard{% else %}Business Dashboard{% endif %}
+{% endblock %}
+{% block page_description %}
+    {% if current_business %}Manage your business operations and analytics{% else %}Create your first business to get started{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        transition: all 0.3s ease;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    .activity-card {
+        transition: all 0.3s ease;
+    }
+    .activity-card:hover {
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    .create-business-card {
+        background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        transform: scale(1.02);
+    }
+    .create-business-card:hover {
+        transform: scale(1.05);
+    }
+    .quick-action {
+        transition: all 0.3s ease;
+    }
+    .quick-action:hover {
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-has-business="{% if current_business %}true{% else %}false{% endif %}" 
+     data-has-stats="{% if weekly_stats %}true{% else %}false{% endif %}"
+     data-switch-url="{% url 'business_dashboard:switch_business' 0 %}">
+{% if not current_business %}
+    <!-- No Business Created - Interactive Call to Action -->
+    <div class="create-business-card rounded-lg shadow-lg p-8 text-white text-center">
+        <div class="max-w-2xl mx-auto">
+            <div class="w-20 h-20 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-feather="briefcase" class="h-10 w-10"></i>
+            </div>
+            <h2 class="text-3xl font-bold mb-4">Create Your Business Profile</h2>
+            <p class="text-green-100 text-lg mb-8">
+                Start your journey with BIZBOOK! Create your business profile to connect with customers, 
+                share content, and grow your business online.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <a href="{% url 'business_dashboard:create_business' %}" 
+                   class="inline-flex items-center px-8 py-4 bg-white text-green-600 rounded-lg font-semibold hover:bg-gray-50 transition-colors">
+                    <i data-feather="plus-circle" class="h-5 w-5 mr-3"></i>
+                    Create Your Business
+                </a>
+                <button onclick="learnMore()" 
+                        class="inline-flex items-center px-8 py-4 border-2 border-white text-white rounded-lg font-semibold hover:bg-white hover:text-green-600 transition-colors">
+                    <i data-feather="info" class="h-5 w-5 mr-3"></i>
+                    Learn More
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Benefits Section -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                <i data-feather="users" class="h-6 w-6 text-purple-600"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">Connect with Customers</h3>
+            <p class="text-gray-600 text-sm">Build relationships and engage with your customers directly through posts, messages, and reviews.</p>
+        </div>
+        
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                <i data-feather="trending-up" class="h-6 w-6 text-blue-600"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">Track Performance</h3>
+            <p class="text-gray-600 text-sm">Monitor your business growth with detailed analytics and insights about your audience.</p>
+        </div>
+        
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                <i data-feather="megaphone" class="h-6 w-6 text-green-600"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">Promote Your Business</h3>
+            <p class="text-gray-600 text-sm">Create targeted ads and promotional content to reach new customers and grow your business.</p>
+        </div>
+    </div>
+
+{% else %}
+    <!-- Business Dashboard -->
+    
+    <!-- Welcome Header -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-16 h-16 bg-purple-600 rounded-full overflow-hidden">
+                    {% if current_business.logo %}
+                        <img src="{{ current_business.logo.url }}" alt="{{ current_business.name }}" 
+                             class="w-full h-full object-cover">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center">
+                            <i data-feather="briefcase" class="h-8 w-8 text-white"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Welcome back!</h1>
+                    <p class="text-gray-600">{{ current_business.name }}</p>
+                    <div class="flex items-center space-x-4 mt-1">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                     {% if current_business.verification_status == 'verified' %}bg-green-100 text-green-800{% elif current_business.verification_status == 'pending' %}bg-yellow-100 text-yellow-800{% else %}bg-red-100 text-red-800{% endif %}">
+                            {% if current_business.verification_status == 'verified' %}
+                                <i data-feather="check-circle" class="h-3 w-3 mr-1"></i>
+                                Verified
+                            {% elif current_business.verification_status == 'pending' %}
+                                <i data-feather="clock" class="h-3 w-3 mr-1"></i>
+                                Pending Verification
+                            {% else %}
+                                <i data-feather="alert-circle" class="h-3 w-3 mr-1"></i>
+                                {{ current_business.verification_status|title }}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="flex space-x-3">
+                <a href="{% url 'business_dashboard:create_post' %}" 
+                   class="quick-action inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all">
+                    <i data-feather="edit-3" class="h-4 w-4 mr-2"></i>
+                    Create Post
+                </a>
+                <a href="{% url 'business_dashboard:create_reel' %}" 
+                   class="quick-action inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all">
+                    <i data-feather="video" class="h-4 w-4 mr-2"></i>
+                    Create Reel
+                </a>
+                <a href="{% url 'business:public_profile' current_business.slug %}" target="_blank"
+                   class="quick-action inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all">
+                    <i data-feather="external-link" class="h-4 w-4 mr-2"></i>
+                    View Public
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="stat-card text-white p-6 rounded-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-purple-100 text-sm font-medium">Followers</p>
+                    <p class="text-3xl font-bold">{{ followers_count|default:0 }}</p>
+                    <p class="text-purple-200 text-xs">
+                        +{{ followers_this_week|default:0 }} this week
+                    </p>
+                </div>
+                <i data-feather="users" class="h-8 w-8 text-purple-200"></i>
+            </div>
+        </div>
+        
+        <div class="bg-blue-600 text-white p-6 rounded-lg stat-card">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-blue-100 text-sm font-medium">Total Posts</p>
+                    <p class="text-3xl font-bold">{{ total_posts|default:0 }}</p>
+                    <p class="text-blue-200 text-xs">
+                        +{{ posts_this_week|default:0 }} this week
+                    </p>
+                </div>
+                <i data-feather="file-text" class="h-8 w-8 text-blue-200"></i>
+            </div>
+        </div>
+        
+        <div class="bg-green-600 text-white p-6 rounded-lg stat-card">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-green-100 text-sm font-medium">Total Likes</p>
+                    <p class="text-3xl font-bold">{{ total_likes|default:0 }}</p>
+                    <p class="text-green-200 text-xs">
+                        Across all content
+                    </p>
+                </div>
+                <i data-feather="heart" class="h-8 w-8 text-green-200"></i>
+            </div>
+        </div>
+        
+        <div class="bg-orange-600 text-white p-6 rounded-lg stat-card">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-orange-100 text-sm font-medium">Engagement</p>
+                    <p class="text-3xl font-bold">{{ total_comments|default:0 }}</p>
+                    <p class="text-orange-200 text-xs">
+                        Total comments
+                    </p>
+                </div>
+                <i data-feather="message-circle" class="h-8 w-8 text-orange-200"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Analytics Row -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <!-- Engagement Overview -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Engagement Rate</h3>
+                <i data-feather="trending-up" class="h-5 w-5 text-green-500"></i>
+            </div>
+            <div class="text-center">
+                <div class="text-3xl font-bold text-green-600">{{ engagement_rate|default:0 }}</div>
+                <div class="text-sm text-gray-500">Average per post</div>
+                <div class="w-full bg-gray-200 rounded-full h-2 mt-3">
+                    <div class="bg-green-600 h-2 rounded-full engagement-indicator" data-width="{{ engagement_rate|default:0|floatformat:0 }}"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Follower Growth -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Growth This Month</h3>
+                <i data-feather="users" class="h-5 w-5 text-blue-500"></i>
+            </div>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">New Followers</span>
+                    <span class="font-semibold text-blue-600">+{{ follower_growth.month_growth|default:0 }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Growth Rate</span>
+                    <span class="font-semibold text-green-600">{{ follower_growth.month_growth_rate|default:0 }}%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div class="bg-blue-600 h-2 rounded-full engagement-indicator" data-width="{{ follower_growth.month_growth_rate|default:0 }}"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Performance -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Monthly Stats</h3>
+                <i data-feather="bar-chart-2" class="h-5 w-5 text-purple-500"></i>
+            </div>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Posts Created</span>
+                    <span class="font-semibold text-purple-600">{{ monthly_analytics.monthly_posts|default:0 }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Avg Daily Posts</span>
+                    <span class="font-semibold text-indigo-600">{{ monthly_analytics.avg_daily_posts|default:0 }}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-gray-600">Avg Engagement</span>
+                    <span class="font-semibold text-green-600">{{ monthly_analytics.avg_engagement_per_post|default:0 }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Overview Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Performance Chart -->
+        <div class="lg:col-span-1 bg-white rounded-lg shadow-sm p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-900">Weekly Performance</h3>
+                <div class="flex space-x-2">
+                    <button onclick="updateChart('posts')" 
+                            class="chart-filter px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded-full">
+                        Posts
+                    </button>
+                    <button onclick="updateChart('likes')" 
+                            class="chart-filter px-3 py-1 text-sm bg-gray-100 text-gray-600 rounded-full hover:bg-gray-200">
+                        Likes
+                    </button>
+                </div>
+            </div>
+            
+            <div class="h-80">
+                <canvas id="performanceChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+        
+        <!-- Quick Actions Grid -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-6">Quick Actions</h3>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <a href="{% url 'business_dashboard:create_post' %}" 
+                   class="quick-action flex flex-col items-center p-4 border border-gray-200 rounded-lg hover:border-purple-300 hover:bg-purple-50 transition-all">
+                    <i data-feather="edit-3" class="h-6 w-6 text-purple-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-900">New Post</span>
+                </a>
+                
+                <a href="{% url 'business_dashboard:create_reel' %}" 
+                   class="quick-action flex flex-col items-center p-4 border border-gray-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition-all">
+                    <i data-feather="video" class="h-6 w-6 text-blue-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-900">New Reel</span>
+                </a>
+                
+                <a href="{% url 'business_dashboard:profile' %}" 
+                   class="quick-action flex flex-col items-center p-4 border border-gray-200 rounded-lg hover:border-green-300 hover:bg-green-50 transition-all">
+                    <i data-feather="settings" class="h-6 w-6 text-green-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-900">Settings</span>
+                </a>
+                
+                <a href="{% url 'business_dashboard:analytics' %}" 
+                   class="quick-action flex flex-col items-center p-4 border border-gray-200 rounded-lg hover:border-orange-300 hover:bg-orange-50 transition-all">
+                    <i data-feather="bar-chart-2" class="h-6 w-6 text-orange-600 mb-2"></i>
+                    <span class="text-sm font-medium text-gray-900">Analytics</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Performing Posts -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-semibold text-gray-900">Top Performing Posts</h3>
+            <a href="{% url 'business_dashboard:content' %}" class="text-purple-600 hover:text-purple-800 text-sm font-medium">
+                View All →
+            </a>
+        </div>
+        
+        {% if top_performing_posts %}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {% for post in top_performing_posts %}
+                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                    <div class="flex items-start space-x-3">
+                        {% if post.image %}
+                            <img src="{{ post.image.url }}" alt="Post image" class="w-12 h-12 rounded-lg object-cover">
+                        {% else %}
+                            <div class="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                                <i data-feather="image" class="h-6 w-6 text-gray-400"></i>
+                            </div>
+                        {% endif %}
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm text-gray-900 truncate">{{ post.content|truncatewords:8 }}</p>
+                            <div class="flex items-center space-x-4 mt-2 text-xs text-gray-500">
+                                <span class="flex items-center">
+                                    <i data-feather="heart" class="h-3 w-3 mr-1"></i>
+                                    {{ post.like_count|default:0 }}
+                                </span>
+                                <span class="flex items-center">
+                                    <i data-feather="message-circle" class="h-3 w-3 mr-1"></i>
+                                    {{ post.comment_count|default:0 }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8">
+                <i data-feather="file-text" class="h-12 w-12 text-gray-300 mx-auto mb-3"></i>
+                <p class="text-gray-500">No posts yet. Create your first post to see analytics!</p>
+                <a href="{% url 'business_dashboard:create_post' %}" 
+                   class="inline-flex items-center mt-3 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                    <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                    Create First Post
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent Activity & Content -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+        <!-- Recent Followers -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-900">Recent Followers</h3>
+                <a href="{% url 'business_dashboard:customers' %}" 
+                   class="text-sm text-purple-600 hover:text-purple-700 font-medium">
+                    View all →
+                </a>
+            </div>
+            
+            <div class="space-y-4">
+                {% if recent_followers %}
+                    {% for follower in recent_followers %}
+                        <div class="activity-card flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50">
+                            {% if follower.user.profile_picture %}
+                                <img class="w-8 h-8 rounded-full object-cover" src="{{ follower.user.profile_picture.url }}" alt="{{ follower.user.get_full_name }}">
+                            {% else %}
+                                <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-xs font-medium">
+                                        {{ follower.user.first_name.0|default:follower.user.username.0 }}
+                                    </span>
+                                </div>
+                            {% endif %}
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900 truncate">
+                                    {{ follower.user.get_full_name|default:follower.user.username }}
+                                </p>
+                                <p class="text-xs text-gray-500">Started following</p>
+                            </div>
+                            <span class="text-xs text-gray-400">
+                                {{ follower.created_at|timesince }} ago
+                            </span>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-8">
+                        <i data-feather="users" class="h-12 w-12 text-gray-400 mx-auto mb-3"></i>
+                        <p class="text-gray-500">No followers yet</p>
+                        <p class="text-sm text-gray-400 mt-1">Share your business to gain followers</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Posts -->
+        <div class="bg-white rounded-lg shadow-sm p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-gray-900">Recent Posts</h3>
+                <a href="{% url 'business_dashboard:content' %}" 
+                   class="text-sm text-purple-600 hover:text-purple-700 font-medium">
+                    View all →
+                </a>
+            </div>
+            
+            {% if recent_posts %}
+                <div class="space-y-4">
+                    {% for post in recent_posts %}
+                        <div class="activity-card flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer"
+                             onclick="openPost('{{ post.id }}')">
+                            {% if post.image %}
+                                <div class="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                                    <img src="{{ post.image.url }}" alt="Post" 
+                                         class="w-full h-full object-cover">
+                                </div>
+                            {% else %}
+                                <div class="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i data-feather="file-text" class="h-5 w-5 text-gray-400"></i>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-gray-900 font-medium mb-1">{{ post.content|truncatechars:50 }}</p>
+                                <div class="flex items-center space-x-4 text-xs text-gray-500">
+                                    <span class="flex items-center">
+                                        <i data-feather="heart" class="h-3 w-3 mr-1"></i>
+                                        {{ post.likes_count|default:0 }}
+                                    </span>
+                                    <span class="flex items-center">
+                                        <i data-feather="message-circle" class="h-3 w-3 mr-1"></i>
+                                        {{ post.comments_count|default:0 }}
+                                    </span>
+                                    <span>{{ post.created_at|timesince }} ago</span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-8">
+                    <i data-feather="edit-3" class="h-12 w-12 text-gray-400 mx-auto mb-3"></i>
+                    <p class="text-gray-500 mb-4">No posts yet</p>
+                    <a href="{% url 'business_dashboard:create_post' %}" 
+                       class="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                        Create Your First Post
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Business Performance Insights -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mt-8">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-semibold text-gray-900">Business Insights</h3>
+            <div class="flex space-x-2">
+                <select id="insightsPeriod" 
+                        onchange="updateInsights(this.value)"
+                        class="text-sm border border-gray-300 rounded-md px-3 py-1 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option value="7">Last 7 days</option>
+                    <option value="30" selected>Last 30 days</option>
+                    <option value="90">Last 3 months</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="text-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
+                <div class="text-2xl font-bold text-purple-700 mb-1">8.4%</div>
+                <div class="text-sm text-purple-600 font-medium">Engagement Rate</div>
+                <div class="text-xs text-purple-500 mt-1">↗ +2.1% from last period</div>
+            </div>
+            
+            <div class="text-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
+                <div class="text-2xl font-bold text-blue-700 mb-1">{{ current_business.average_rating|floatformat:1|default:"0.0" }}</div>
+                <div class="text-sm text-blue-600 font-medium">Average Rating</div>
+                <div class="text-xs text-blue-500 mt-1">Based on {{ reviews_count|default:0 }} reviews</div>
+            </div>
+            
+            <div class="text-center p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
+                <div class="text-2xl font-bold text-green-700 mb-1">92%</div>
+                <div class="text-sm text-green-600 font-medium">Customer Satisfaction</div>
+                <div class="text-xs text-green-500 mt-1">Based on feedback</div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/business_dashboard.js' %}"></script>
+{% endblock %}

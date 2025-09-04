@@ -1,0 +1,699 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.full_name }} - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #4B0082 0%, #FF4D6D 50%, #2563EB 100%);
+    }
+    .profile-content {
+        margin-top: -100px;
+    }
+    .post-grid img, .post-grid video {
+        aspect-ratio: 1;
+        object-fit: cover;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .post-grid img:hover, .post-grid video:hover {
+        transform: scale(1.05);
+    }
+    .stats-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+    }
+    .cover-photo-container {
+        position: relative;
+        height: 320px;
+        overflow: hidden;
+        border-radius: 0;
+    }
+    .cover-photo-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+    }
+    .cover-edit-btn {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+    @media (max-width: 768px) {
+        .cover-photo-container {
+            height: 200px;
+        }
+        .profile-content {
+            margin-top: -60px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Profile Header -->
+<div class="profile-header relative">
+    <!-- Cover Photo Section -->
+    <div class="cover-photo-container">
+        {% if profile_user.cover_photo %}
+            <img src="{{ profile_user.cover_photo.url }}" alt="Cover Photo">
+        {% else %}
+            <div class="w-full h-full bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500"></div>
+        {% endif %}
+        
+        <!-- Cover Photo Edit Button (only for own profile) -->
+        {% if user == profile_user %}
+        <div class="absolute bottom-4 right-4">
+            <button onclick="openCoverPhotoModal()" class="cover-edit-btn bg-white bg-opacity-90 hover:bg-opacity-100 text-gray-700 px-4 py-2 rounded-lg font-medium shadow-lg transition-all duration-200 flex items-center space-x-2 border border-gray-200">
+                <i data-feather="camera" class="h-4 w-4"></i>
+                <span>{% if profile_user.cover_photo %}Change Cover{% else %}Add Cover{% endif %}</span>
+            </button>
+        </div>
+        {% endif %}
+        
+        <!-- Overlay gradient for better text readability -->
+        <div class="absolute inset-0 bg-gradient-to-t from-black from-opacity-40 via-transparent to-transparent pointer-events-none"></div>
+    </div>
+    
+    <!-- Profile Content -->
+    <div class="profile-content relative">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-xl shadow-xl overflow-hidden">
+                <div class="px-8 py-6">
+                    <div class="flex flex-col lg:flex-row lg:items-start lg:space-x-8">
+                        <!-- Profile Picture -->
+                        <div class="flex-shrink-0 mb-6 lg:mb-0">
+                            {% if profile_user.profile_picture %}
+                                <img class="h-32 w-32 rounded-xl object-cover border-4 border-white shadow-lg" 
+                                     src="{{ profile_user.profile_picture.url }}" 
+                                     alt="{{ profile_user.full_name }}">
+                            {% else %}
+                                <div class="h-32 w-32 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center border-4 border-white shadow-lg">
+                                    <span class="text-white font-bold text-4xl">{{ profile_user.first_name.0 }}{{ profile_user.last_name.0 }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Profile Info -->
+                        <div class="flex-1">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+                                <div>
+                                    <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ profile_user.full_name }}</h1>
+                                    <p class="text-gray-600 mb-1">@{{ profile_user.username }}</p>
+                                    {% if profile_user.is_business_user %}
+                                        <div class="flex items-center mb-2">
+                                            <i data-feather="briefcase" class="h-4 w-4 text-purple-500 mr-2"></i>
+                                            <span class="text-sm font-medium text-purple-600">Business Account</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                {% if user != profile_user %}
+                                <div class="flex space-x-3 mt-4 sm:mt-0">
+                                    <button class="follow-btn px-6 py-2 {% if is_following %}bg-green-600 hover:bg-green-700{% else %}bg-purple-600 hover:bg-purple-700{% endif %} text-white font-medium rounded-lg transition duration-200" 
+                                            data-user-id="{{ profile_user.id }}">
+                                        {% if is_following %}
+                                            <i data-feather="user-check" class="h-4 w-4 mr-2"></i>
+                                            Following
+                                        {% else %}
+                                            <i data-feather="user-plus" class="h-4 w-4 mr-2"></i>
+                                            Follow
+                                        {% endif %}
+                                    </button>
+                                    <button class="px-6 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition duration-200">
+                                        <i data-feather="message-circle" class="h-4 w-4 mr-2"></i>
+                                        Message
+                                    </button>
+                                </div>
+                                {% elif user == profile_user %}
+                                <div class="flex space-x-3 mt-4 sm:mt-0">
+                                    <button onclick="openProfileEditModal(event)" class="px-6 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition duration-200 inline-flex items-center">
+                                        <i data-feather="edit-3" class="h-4 w-4 mr-2"></i>
+                                        Edit Profile
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Bio -->
+                            {% if profile_user.bio %}
+                            <p class="text-gray-700 mb-4 leading-relaxed">{{ profile_user.bio }}</p>
+                            {% endif %}
+                            
+                            <!-- Links -->
+                            <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-4">
+                                {% if profile_user.website %}
+                                <a href="{{ profile_user.website }}" target="_blank" class="flex items-center hover:text-purple-600">
+                                    <i data-feather="link" class="h-4 w-4 mr-2"></i>
+                                    Website
+                                </a>
+                                {% endif %}
+                                
+                                {% if profile_user.facebook %}
+                                <a href="{{ profile_user.facebook }}" target="_blank" class="flex items-center hover:text-blue-600">
+                                    <i data-feather="facebook" class="h-4 w-4 mr-2"></i>
+                                    Facebook
+                                </a>
+                                {% endif %}
+                                
+                                {% if profile_user.twitter %}
+                                <a href="{{ profile_user.twitter }}" target="_blank" class="flex items-center hover:text-blue-400">
+                                    <i data-feather="twitter" class="h-4 w-4 mr-2"></i>
+                                    Twitter
+                                </a>
+                                {% endif %}
+                                
+                                {% if profile_user.instagram %}
+                                <a href="{{ profile_user.instagram }}" target="_blank" class="flex items-center hover:text-pink-600">
+                                    <i data-feather="instagram" class="h-4 w-4 mr-2"></i>
+                                    Instagram
+                                </a>
+                                {% endif %}
+                                
+                                {% if profile_user.linkedin %}
+                                <a href="{{ profile_user.linkedin }}" target="_blank" class="flex items-center hover:text-blue-700">
+                                    <i data-feather="linkedin" class="h-4 w-4 mr-2"></i>
+                                    LinkedIn
+                                </a>
+                                {% endif %}
+                                
+                                {% if profile_user.phone_number %}
+                                <span class="flex items-center">
+                                    <i data-feather="phone" class="h-4 w-4 mr-2"></i>
+                                    {{ profile_user.phone_number }}
+                                </span>
+                                {% endif %}
+                                
+                                {% if profile_user.location %}
+                                <span class="flex items-center">
+                                    <i data-feather="map-pin" class="h-4 w-4 mr-2"></i>
+                                    {{ profile_user.location }}
+                                </span>
+                                {% endif %}
+                                
+                                <span class="flex items-center">
+                                    <i data-feather="calendar" class="h-4 w-4 mr-2"></i>
+                                    Joined {{ profile_user.date_joined|date:"F Y" }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile Stats and Content -->
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Sidebar -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Stats Card -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h3 class="font-semibold text-gray-900 mb-4">Profile Stats</h3>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Posts</span>
+                        <span class="font-semibold text-gray-900">{{ posts_count }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Followers</span>
+                        <span class="font-semibold text-gray-900">{{ followers_count }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Following</span>
+                        <span class="font-semibold text-gray-900">{{ following_count }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Businesses (if business user) -->
+            {% if businesses %}
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                <h3 class="font-semibold text-gray-900 mb-4">Businesses</h3>
+                <div class="space-y-3">
+                    {% for business in businesses %}
+                    <a href="{% url 'business:detail' business.id %}" class="block group">
+                        <div class="flex items-center space-x-3">
+                            {% if business.logo %}
+                                <img class="h-10 w-10 rounded-lg object-cover" src="{{ business.logo.url }}" alt="{{ business.name }}">
+                            {% else %}
+                                <div class="h-10 w-10 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center">
+                                    <span class="text-white font-semibold text-xs">{{ business.name.0 }}</span>
+                                </div>
+                            {% endif %}
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900 group-hover:text-purple-600 truncate">{{ business.name }}</p>
+                                <p class="text-xs text-gray-500 truncate">{{ business.category.name }}</p>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Main Content -->
+        <div class="lg:col-span-3">
+            <!-- Content Tabs -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 max-w-xl">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <nav class="flex space-x-8">
+                        <button class="tab-btn active flex items-center py-2 text-sm font-medium border-b-2 border-indigo-500 text-indigo-600" data-tab="posts">
+                            <i data-feather="image" class="h-4 w-4 mr-2"></i>
+                            Posts
+                        </button>
+                        <button class="tab-btn flex items-center py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent" data-tab="reels">
+                            <i data-feather="video" class="h-4 w-4 mr-2"></i>
+                            Reels
+                        </button>
+                        <button class="tab-btn flex items-center py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent" data-tab="liked">
+                            <i data-feather="heart" class="h-4 w-4 mr-2"></i>
+                            Liked
+                        </button>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- Posts Grid -->
+            <div class="tab-content" id="posts-tab">
+                {% if posts %}
+                <!-- Posts Feed Style -->
+                <div class="space-y-6 max-w-xl">
+                    {% for post in posts %}
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow duration-200">
+                        <!-- Post Header -->
+                        <div class="px-6 py-4 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                {% if profile_user.profile_picture %}
+                                    <img class="h-10 w-10 rounded-full object-cover" src="{{ profile_user.profile_picture.url }}" alt="{{ profile_user.full_name }}">
+                                {% else %}
+                                    <div class="h-10 w-10 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center">
+                                        <span class="text-white font-medium text-sm">{{ profile_user.first_name.0 }}{{ profile_user.last_name.0 }}</span>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <h3 class="font-medium text-gray-900">{{ profile_user.full_name }}</h3>
+                                    <p class="text-sm text-gray-500">{{ post.created_at|timesince }} ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
+                                    <i data-feather="more-horizontal" class="h-4 w-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Post Content -->
+                        {% if post.content %}
+                        <div class="px-6 pb-4">
+                            <p class="text-gray-800 leading-relaxed">{{ post.content|truncatewords:50 }}</p>
+                        </div>
+                        {% endif %}
+
+                        <!-- Post Media -->
+                        {% if post.media_files.first %}
+                        <div class="relative">
+                            {% if post.media_files.first.media_type == 'image' %}
+                                <img src="{{ post.media_files.first.file.url }}" alt="Post media" class="w-full max-h-80 object-cover cursor-pointer" onclick="openPostModal('{{ post.id }}')">
+                            {% else %}
+                                <video src="{{ post.media_files.first.file.url }}" class="w-full max-h-80 object-cover cursor-pointer" controls onclick="openPostModal('{{ post.id }}')"></video>
+                                <div class="absolute top-4 right-4">
+                                    <div class="bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs flex items-center">
+                                        <i data-feather="video" class="h-3 w-3 mr-1"></i>
+                                        Video
+                                    </div>
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Multiple media indicator -->
+                            {% if post.media_files.count > 1 %}
+                            <div class="absolute top-4 right-4">
+                                <div class="bg-black bg-opacity-50 text-white px-2 py-1 rounded text-xs flex items-center">
+                                    <i data-feather="layers" class="h-3 w-3 mr-1"></i>
+                                    {{ post.media_files.count }} photos
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Post Stats and Actions -->
+                        <div class="px-6 py-4">
+                            <!-- Stats Bar -->
+                            <div class="flex items-center justify-between text-sm text-gray-500 mb-3">
+                                <div class="flex items-center space-x-4">
+                                    {% if post.likes.count > 0 %}
+                                    <span class="flex items-center hover:underline cursor-pointer">
+                                        <i data-feather="heart" class="h-4 w-4 mr-1 text-red-500"></i>
+                                        {{ post.likes.count }} like{{ post.likes.count|pluralize }}
+                                    </span>
+                                    {% endif %}
+                                    
+                                    {% if post.comments.count > 0 %}
+                                    <span class="hover:underline cursor-pointer">
+                                        {{ post.comments.count }} comment{{ post.comments.count|pluralize }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                
+                                <span>{{ post.views|default:0 }} view{{ post.views|default:0|pluralize }}</span>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+                                <div class="flex items-center space-x-1">
+                                    <button class="like-btn flex items-center px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors duration-200" data-post-id="{{ post.id }}">
+                                        <i data-feather="heart" class="h-4 w-4 mr-2"></i>
+                                        <span>Like</span>
+                                    </button>
+                                    
+                                    <button class="flex items-center px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors duration-200" onclick="openPostModal('{{ post.id }}')">
+                                        <i data-feather="message-circle" class="h-4 w-4 mr-2"></i>
+                                        <span>Comment</span>
+                                    </button>
+                                    
+                                    <button class="flex items-center px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors duration-200">
+                                        <i data-feather="share" class="h-4 w-4 mr-2"></i>
+                                        <span>Share</span>
+                                    </button>
+                                </div>
+                                
+                                <button class="p-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors duration-200">
+                                    <i data-feather="bookmark" class="h-4 w-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Load More Button -->
+                <div class="text-center mt-8">
+                    <button class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors duration-200">
+                        <i data-feather="refresh-cw" class="h-4 w-4 mr-2"></i>
+                        Load More Posts
+                    </button>
+                </div>
+                {% else %}
+                <!-- Empty State -->
+                <div class="text-center py-16">
+                    <div class="bg-gray-50 rounded-full p-6 w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+                        <i data-feather="camera" class="h-10 w-10 text-gray-400"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">No posts yet</h3>
+                    <p class="text-gray-600 mb-6 max-w-sm mx-auto">
+                        {% if user == profile_user %}
+                            Share your first post to connect with your audience and start building your presence!
+                        {% else %}
+                            {{ profile_user.first_name }} hasn't shared any posts yet. Check back later for updates!
+                        {% endif %}
+                    </p>
+                    {% if user == profile_user %}
+                    <a href="{% url 'content:create_post' %}" class="inline-flex items-center px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition-colors duration-200">
+                        <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                        Create Your First Post
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Reels Tab -->
+            <div class="tab-content hidden" id="reels-tab">
+                <div class="text-center py-12">
+                    <i data-feather="video" class="h-16 w-16 text-gray-400 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">No reels yet</h3>
+                    <p class="text-gray-600">Coming soon...</p>
+                </div>
+            </div>
+            
+            <!-- Liked Tab -->
+            <div class="tab-content hidden" id="liked-tab">
+                <div class="text-center py-12">
+                    <i data-feather="heart" class="h-16 w-16 text-gray-400 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">Liked posts</h3>
+                    <p class="text-gray-600">Liked content is private</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize Feather icons
+    feather.replace();
+    
+    // Tab functionality
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tab = this.dataset.tab;
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('active', 'border-purple-500', 'text-purple-600');
+                b.classList.add('text-gray-500', 'border-transparent');
+            });
+            this.classList.add('active', 'border-purple-500', 'text-purple-600');
+            this.classList.remove('text-gray-500', 'border-transparent');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(tab + '-tab').classList.remove('hidden');
+        });
+    });
+    
+    // Follow functionality
+    const followBtn = document.querySelector('.follow-btn');
+    if (followBtn) {
+        followBtn.addEventListener('click', async function() {
+            const userId = this.dataset.userId;
+            
+            try {
+                const response = await fetch('{% url "accounts:api_follow_user" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        user_id: userId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Update button
+                    if (data.following) {
+                        this.innerHTML = '<i data-feather="user-check" class="h-4 w-4 mr-2"></i>Following';
+                        this.classList.remove('bg-purple-600', 'hover:bg-purple-700');
+                        this.classList.add('bg-green-600', 'hover:bg-green-700');
+                    } else {
+                        this.innerHTML = '<i data-feather="user-plus" class="h-4 w-4 mr-2"></i>Follow';
+                        this.classList.remove('bg-green-600', 'hover:bg-green-700');
+                        this.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                    }
+                    
+                    // Update follower count (you might want to add this to the template)
+                    // document.querySelector('.followers-count').textContent = data.count;
+                    
+                    feather.replace();
+                }
+            } catch (error) {
+                console.error('Error following user:', error);
+            }
+        });
+    }
+    
+    // Post interactions
+    function toggleLike(postId) {
+        const likeBtn = document.querySelector(`[onclick="toggleLike(${postId})"]`);
+        const likeCount = document.querySelector(`#like-count-${postId}`);
+        
+        // Toggle like state
+        const isLiked = likeBtn.classList.contains('text-red-500');
+        if (isLiked) {
+            likeBtn.classList.remove('text-red-500');
+            likeBtn.classList.add('text-gray-600');
+            if (likeCount) {
+                const count = parseInt(likeCount.textContent) - 1;
+                likeCount.textContent = Math.max(0, count);
+            }
+        } else {
+            likeBtn.classList.add('text-red-500');
+            likeBtn.classList.remove('text-gray-600');
+            if (likeCount) {
+                const count = parseInt(likeCount.textContent) + 1;
+                likeCount.textContent = count;
+            }
+        }
+        
+        // TODO: Send AJAX request to backend
+        console.log('Like toggled for post:', postId);
+    }
+    
+    function toggleBookmark(postId) {
+        const bookmarkBtn = document.querySelector(`[onclick="toggleBookmark(${postId})"]`);
+        
+        // Toggle bookmark state
+        const isBookmarked = bookmarkBtn.classList.contains('text-yellow-500');
+        if (isBookmarked) {
+            bookmarkBtn.classList.remove('text-yellow-500');
+            bookmarkBtn.classList.add('text-gray-600');
+        } else {
+            bookmarkBtn.classList.add('text-yellow-500');
+            bookmarkBtn.classList.remove('text-gray-600');
+        }
+        
+        // TODO: Send AJAX request to backend
+        console.log('Bookmark toggled for post:', postId);
+    }
+    
+    function openPostModal(postId) {
+        console.log('Opening post modal for post:', postId);
+        // TODO: Implement post modal
+    }
+    
+    function sharePost(postId) {
+        // Simple share functionality using Web Share API or fallback
+        if (navigator.share) {
+            navigator.share({
+                title: 'Check out this post',
+                url: window.location.href
+            });
+        } else {
+            // Fallback: copy link to clipboard
+            navigator.clipboard.writeText(window.location.href);
+            alert('Link copied to clipboard!');
+        }
+        console.log('Share initiated for post:', postId);
+    }
+    
+    // Cover Photo Modal Functions
+    function openCoverPhotoModal() {
+        document.getElementById('coverPhotoModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeCoverPhotoModal() {
+        document.getElementById('coverPhotoModal').classList.add('hidden');
+        document.body.style.overflow = 'auto';
+        document.getElementById('coverPhotoForm').reset();
+        document.getElementById('coverPreview').style.display = 'none';
+    }
+    
+    function previewCoverPhoto(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('coverPreview');
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+    
+    function uploadCoverPhoto() {
+        const form = document.getElementById('coverPhotoForm');
+        const formData = new FormData(form);
+        
+        console.log('Starting cover photo upload...');
+        console.log('Form data entries:');
+        for (let [key, value] of formData.entries()) {
+            console.log(key, value);
+        }
+        
+        // Show loading state
+        const submitBtn = document.getElementById('coverSubmitBtn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i data-feather="loader" class="h-4 w-4 mr-2 animate-spin"></i>Uploading...';
+        submitBtn.disabled = true;
+        
+        fetch('{% url "dashboard:profile_edit" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            console.log('Response status:', response.status);
+            return response.json();
+        })
+        .then(data => {
+            console.log('Response data:', data);
+            if (data.success) {
+                console.log('Cover photo uploaded successfully, reloading page...');
+                location.reload(); // Refresh to show new cover photo
+            } else {
+                console.error('Upload failed:', data.message);
+                alert('Error uploading cover photo: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Upload error:', error);
+            alert('Error uploading cover photo');
+        })
+        .finally(() => {
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+            feather.replace();
+        });
+    }
+</script>
+
+<!-- Cover Photo Upload Modal -->
+<div id="coverPhotoModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-md w-full">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-900">Upload Cover Photo</h3>
+            <button onclick="closeCoverPhotoModal()" class="text-gray-400 hover:text-gray-600">
+                <i data-feather="x" class="h-6 w-6"></i>
+            </button>
+        </div>
+        
+        <form id="coverPhotoForm" class="p-6">
+            {% csrf_token %}
+            <input type="hidden" name="cover_photo_only" value="true">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Choose Cover Photo
+                </label>
+                <input type="file" name="cover_photo" accept="image/*" required
+                       onchange="previewCoverPhoto(event)"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <p class="text-xs text-gray-500 mt-1">Recommended size: 1200x320 pixels. Max file size: 5MB</p>
+            </div>
+            
+            <div class="mb-4">
+                <img id="coverPreview" class="w-full h-32 object-cover rounded-lg border border-gray-200" style="display: none;" alt="Cover preview">
+            </div>
+            
+            <div class="flex justify-end space-x-3">
+                <button type="button" onclick="closeCoverPhotoModal()" 
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors">
+                    Cancel
+                </button>
+                <button type="button" id="coverSubmitBtn" onclick="uploadCoverPhoto()"
+                        class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-md transition-colors flex items-center">
+                    <i data-feather="upload" class="h-4 w-4 mr-2"></i>
+                    Upload Cover
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

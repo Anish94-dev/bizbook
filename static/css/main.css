@@ -1,0 +1,492 @@
+/* BIZBOOK - Main Styles */
+/* stylelint-disable-next-line at-rule-no-unknown */
+/* @tailwind-ignore */
+/* CSS custom utilities using @apply directive - suppress VS Code warnings */
+
+/* Custom Color Palette */
+:root {
+    --primary-indigo: #4B0082;
+    --secondary-purple: #2E1A47;
+    --accent-pink: #FF4D6D;
+    --neutral-gray: #E5E5E5;
+    --gradient-highlight: linear-gradient(135deg, #4B0082 0%, #FF4D6D 50%, #2563EB 100%);
+}
+
+/* Custom Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes bounce-slow {
+    0%, 20%, 53%, 80%, 100% {
+        transform: translate3d(0, 0, 0);
+    }
+    40%, 43% {
+        transform: translate3d(0, -15px, 0);
+    }
+    70% {
+        transform: translate3d(0, -7px, 0);
+    }
+    90% {
+        transform: translate3d(0, -2px, 0);
+    }
+}
+
+/* Smooth Scrollbar */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+*::-webkit-scrollbar {
+    width: 6px;
+}
+
+*::-webkit-scrollbar-track {
+    background: #f8fafc;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 3px;
+    border: transparent;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+/* Custom Components */
+.btn-primary {
+    background-color: #4B0082;
+    color: white;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+    transform: scale(1);
+}
+
+.btn-primary:hover {
+    background-color: #6B46C1;
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(75, 0, 130, 0.3);
+}
+
+.btn-secondary {
+    @apply bg-white hover:bg-gray-50 text-gray-700 font-medium py-2 px-4 rounded-lg border border-gray-300 transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+}
+
+.btn-ghost {
+    @apply text-gray-600 hover:text-primary-600 hover:bg-primary-50 font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
+}
+
+.input-field {
+    @apply block w-full px-3 py-2 border border-gray-300 rounded-lg placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200;
+}
+
+.card {
+    @apply bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-all duration-200;
+}
+
+.badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+.badge-primary {
+    @apply bg-primary-100 text-primary-800;
+}
+
+.badge-green {
+    @apply bg-green-100 text-green-800;
+}
+
+.badge-red {
+    @apply bg-red-100 text-red-800;
+}
+
+/* User Dropdown Menu Styles */
+.user-dropdown {
+    animation: slideDown 0.2s ease-out;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.user-dropdown.hidden {
+    animation: slideUp 0.2s ease-in;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+    }
+}
+
+.dropdown-item {
+    @apply transition-all duration-150 ease-in-out;
+}
+
+.dropdown-item:hover {
+    @apply transform translate-x-1;
+}
+
+.badge-yellow {
+    @apply bg-yellow-100 text-yellow-800;
+}
+
+/* Content Cards */
+.post-card {
+    @apply card mb-6 transition-all duration-200 hover:shadow-lg;
+}
+
+.post-header {
+    @apply flex items-center justify-between p-4 pb-2;
+}
+
+.post-author {
+    @apply flex items-center space-x-3;
+}
+
+.post-author-avatar {
+    @apply w-10 h-10 rounded-full object-cover;
+}
+
+.post-author-info h3 {
+    @apply font-semibold text-gray-900 text-sm;
+}
+
+.post-author-info p {
+    @apply text-gray-500 text-xs;
+}
+
+.post-content {
+    @apply px-4 pb-2;
+}
+
+.post-media {
+    @apply w-full max-h-96 object-cover;
+}
+
+.post-actions {
+    @apply flex items-center justify-between p-4 pt-2 border-t border-gray-50;
+}
+
+.action-btn {
+    @apply flex items-center space-x-1 text-gray-500 hover:text-primary-600 transition-colors duration-200 text-sm font-medium;
+}
+
+.action-btn.active {
+    @apply text-primary-600;
+}
+
+/* Reel Player */
+.reel-container {
+    @apply relative w-full h-screen bg-black overflow-hidden;
+}
+
+.reel-video {
+    @apply w-full h-full object-cover;
+}
+
+.reel-overlay {
+    @apply absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent;
+}
+
+.reel-info {
+    @apply absolute bottom-0 left-0 right-0 p-4 text-white;
+}
+
+.reel-actions {
+    @apply absolute right-4 bottom-20 flex flex-col space-y-4;
+}
+
+.reel-action-btn {
+    @apply w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-white/30 transition-all duration-200;
+}
+
+/* Business Cards */
+.business-card {
+    @apply card p-6 hover:shadow-lg transition-all duration-200;
+}
+
+.business-card-header {
+    @apply flex items-start space-x-4 mb-4;
+}
+
+.business-logo {
+    @apply w-16 h-16 rounded-lg object-cover border border-gray-200;
+}
+
+.business-info h3 {
+    @apply font-bold text-lg text-gray-900 mb-1;
+}
+
+.business-info p {
+    @apply text-gray-600 text-sm mb-2;
+}
+
+.business-stats {
+    @apply flex items-center space-x-4 text-sm text-gray-500 mb-4;
+}
+
+.business-description {
+    @apply text-gray-700 text-sm line-clamp-3 mb-4;
+}
+
+.business-actions {
+    @apply flex items-center space-x-2;
+}
+
+/* Feed Layout */
+.feed-container {
+    @apply max-w-2xl mx-auto px-4 py-6;
+}
+
+.sidebar {
+    @apply hidden lg:block w-80 fixed h-screen overflow-y-auto;
+}
+
+.sidebar-left {
+    @apply left-0 top-16 pt-6 bg-white border-r border-gray-100;
+}
+
+.sidebar-right {
+    @apply right-0 top-16 pt-6 bg-white border-l border-gray-100;
+}
+
+.main-content {
+    @apply lg:ml-80 lg:mr-80;
+}
+
+/* Loading States */
+.skeleton {
+    @apply animate-pulse bg-gray-200 rounded;
+}
+
+.skeleton-text {
+    @apply skeleton h-4 mb-2;
+}
+
+.skeleton-text-sm {
+    @apply skeleton h-3 mb-2;
+}
+
+.skeleton-circle {
+    @apply skeleton rounded-full;
+}
+
+.skeleton-card {
+    @apply card p-4;
+}
+
+/* Messages */
+.message-bubble {
+    @apply max-w-xs lg:max-w-md px-4 py-2 rounded-2xl text-sm;
+}
+
+.message-sent {
+    @apply bg-primary-600 text-white ml-auto rounded-br-sm;
+}
+
+.message-received {
+    @apply bg-gray-100 text-gray-900 mr-auto rounded-bl-sm;
+}
+
+.message-time {
+    @apply text-xs text-gray-500 mt-1;
+}
+
+/* Forms */
+.form-group {
+    @apply mb-6;
+}
+
+.form-label {
+    @apply block text-sm font-medium text-gray-700 mb-2;
+}
+
+.form-error {
+    @apply text-red-600 text-sm mt-1;
+}
+
+.form-help {
+    @apply text-gray-500 text-sm mt-1;
+}
+
+/* Modals */
+.modal-overlay {
+    @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50;
+}
+
+.modal-content {
+    @apply bg-white rounded-xl max-w-lg w-full max-h-screen overflow-y-auto;
+}
+
+.modal-header {
+    @apply flex items-center justify-between p-6 border-b border-gray-200;
+}
+
+.modal-body {
+    @apply p-6;
+}
+
+.modal-footer {
+    @apply flex items-center justify-end space-x-3 p-6 border-t border-gray-200;
+}
+
+/* Responsive Utilities */
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Custom Hover Effects */
+.hover-lift {
+    @apply transition-transform duration-200 hover:-translate-y-1;
+}
+
+.hover-glow {
+    @apply transition-shadow duration-200 hover:shadow-lg hover:shadow-primary-500/25;
+}
+
+/* Glassmorphism Effect */
+.glass {
+    @apply bg-white/80 backdrop-blur-sm border border-white/20;
+}
+
+.glass-dark {
+    @apply bg-black/20 backdrop-blur-sm border border-white/10;
+}
+
+/* Gradient Backgrounds */
+.gradient-primary {
+    background: linear-gradient(135deg, #4B0082 0%, #FF4D6D 50%, #2563EB 100%);
+}
+
+.gradient-secondary {
+    background: linear-gradient(135deg, #64748b 0%, #334155 100%);
+}
+
+.gradient-success {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.gradient-warning {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.gradient-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+/* Status Indicators */
+.status-online {
+    @apply relative after:absolute after:bottom-0 after:right-0 after:w-3 after:h-3 after:bg-green-400 after:border-2 after:border-white after:rounded-full;
+}
+
+.status-away {
+    @apply relative after:absolute after:bottom-0 after:right-0 after:w-3 after:h-3 after:bg-yellow-400 after:border-2 after:border-white after:rounded-full;
+}
+
+.status-offline {
+    @apply relative after:absolute after:bottom-0 after:right-0 after:w-3 after:h-3 after:bg-gray-400 after:border-2 after:border-white after:rounded-full;
+}
+
+/* Print Styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    body {
+        font-size: 12pt;
+        line-height: 1.4;
+    }
+    
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #e5e7eb !important;
+    }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+    .dark-mode body {
+        @apply bg-gray-900 text-gray-100;
+    }
+    
+    .dark-mode .card {
+        @apply bg-gray-800 border-gray-700;
+    }
+    
+    .dark-mode .input-field {
+        @apply bg-gray-800 border-gray-600 text-gray-100;
+    }
+}
+
+/* Accessibility Improvements */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+.focus-visible:focus {
+    @apply outline-2 outline-primary-600 outline-offset-2;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

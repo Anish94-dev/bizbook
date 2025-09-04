@@ -1,0 +1,116 @@
+# Django
+*.log
+*.pot
+*.pyc
+__pycache__/
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# Backup and temporary files
+*_backup.py
+*_backup.*
+*_clean.py
+*_clean.*
+*.backup
+*.tmp
+*.temp
+*~
+.DS_Store
+Thumbs.db
+
+# Test files
+test_*.py
+test_*.html
+final_test.*
+verify_db.*
+
+# Temporary environments
+my_env_tmp/
+venv_tmp/
+env_tmp/
+
+# IDE files
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary Python files
+get-pip.py
+pip-log.txt
+
+# Large logs
+logs/*.log
+!logs/.gitkeep
+
+# Virtual Environment
+my_env/
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Node modules (if using frontend frameworks)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Production files
+static_root/
+collected-static/
+
+# Logs
+logs/
+*.log
+
+# Search index
+whoosh_index/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Coverage reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# Pytest
+.pytest_cache/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Backup files
+*.bak
+*.backup

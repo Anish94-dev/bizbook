@@ -1,0 +1,688 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Feed - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .post-card {
+        transition: all 0.3s ease;
+        border: 1px solid #e5e7eb;
+    }
+    .post-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .reel-container {
+        aspect-ratio: 9/16;
+        max-height: 600px;
+    }
+    .story-ring {
+        background: linear-gradient(45deg, #f093fb 0%, #f5576c 50%, #4facfe 100%);
+        padding: 3px;
+        border-radius: 50%;
+    }
+    .engagement-btn {
+        transition: all 0.2s ease;
+    }
+    .engagement-btn:hover {
+        transform: scale(1.1);
+    }
+    .liked {
+        color: #ef4444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <div class="max-w-6xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            <!-- Left Sidebar - Stories & Quick Actions -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-20">
+                    <!-- Stories Section -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Stories</h3>
+                        <div class="grid grid-cols-3 gap-3">
+                            <!-- Add Your Story -->
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-2 cursor-pointer hover:bg-gray-200 transition-colors">
+                                    <i data-feather="plus" class="h-6 w-6 text-gray-600"></i>
+                                </div>
+                                <span class="text-xs text-gray-600">Add Story</span>
+                            </div>
+                            
+                            <!-- Sample Stories -->
+                            {% for story in stories %}
+                            <div class="text-center">
+                                <div class="story-ring rounded-full">
+                                    <img src="{{ story.thumbnail|default:'/static/images/default-avatar.jpg' }}" 
+                                         alt="{{ story.business.name }}" 
+                                         class="w-16 h-16 rounded-full object-cover">
+                                </div>
+                                <span class="text-xs text-gray-600 block mt-1 truncate">{{ story.business.name|truncatechars:8 }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="bg-white rounded-xl shadow-sm p-4">
+                        <h3 class="font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                        <div class="space-y-3">
+                            <a href="#" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors" onclick="createPost()">
+                                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                                    <i data-feather="edit-3" class="h-5 w-5 text-indigo-600"></i>
+                                </div>
+                                <span class="text-gray-700 font-medium">Create Post</span>
+                            </a>
+                            
+                            <a href="#" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors" onclick="createReel()">
+                                <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center">
+                                    <i data-feather="video" class="h-5 w-5 text-pink-600"></i>
+                                </div>
+                                <span class="text-gray-700 font-medium">Create Reel</span>
+                            </a>
+                            
+                            {% if user.user_type == 'business' %}
+                            <a href="/business/dashboard/" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i data-feather="briefcase" class="h-5 w-5 text-green-600"></i>
+                                </div>
+                                <span class="text-gray-700 font-medium">Business Dashboard</span>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Feed -->
+            <div class="lg:col-span-2">
+                <!-- Create Post Widget -->
+                <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                    <div class="flex items-center space-x-3">
+                        {% if user.profile_picture %}
+                            <img src="{{ user.profile_picture.url }}" alt="{{ user.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                        {% else %}
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center justify-center">
+                                <span class="text-white font-medium">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
+                            </div>
+                        {% endif %}
+                        <input type="text" placeholder="What's on your mind, {{ user.first_name }}?" 
+                               class="flex-1 bg-gray-100 rounded-full px-4 py-2 cursor-pointer hover:bg-gray-200 transition-colors"
+                               onclick="openCreatePostModal()" readonly>
+                    </div>
+                    <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                        <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors" onclick="createPost()">
+                            <i data-feather="image" class="h-5 w-5 text-green-600"></i>
+                            <span class="text-gray-700 font-medium">Photo</span>
+                        </button>
+                        <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors" onclick="createReel()">
+                            <i data-feather="video" class="h-5 w-5 text-red-600"></i>
+                            <span class="text-gray-700 font-medium">Reel</span>
+                        </button>
+                        <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <i data-feather="calendar" class="h-5 w-5 text-blue-600"></i>
+                            <span class="text-gray-700 font-medium">Event</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Feed Content -->
+                <div class="space-y-6" id="feed-container">
+                    {% for item in feed_items %}
+                        {% if item.type == 'post' %}
+                            <!-- Post Card -->
+                            <div class="bg-white rounded-xl shadow-sm post-card">
+                                <!-- Post Header -->
+                                <div class="p-4 border-b border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-3">
+                                            {% if item.author.profile_picture %}
+                                                <img src="{{ item.author.profile_picture.url }}" alt="{{ item.author.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                                            {% else %}
+                                                <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                                                    <span class="text-white font-medium">{{ item.author.first_name.0 }}{{ item.author.last_name.0 }}</span>
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <h4 class="font-semibold text-gray-900">{{ item.author.get_full_name }}</h4>
+                                                {% if item.business %}
+                                                    <p class="text-sm text-blue-600">{{ item.business.name }}</p>
+                                                {% endif %}
+                                                <p class="text-xs text-gray-500">{{ item.created_at|timesince }} ago</p>
+                                            </div>
+                                        </div>
+                                        <button class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                                            <i data-feather="more-horizontal" class="h-5 w-5 text-gray-600"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Post Content -->
+                                <div class="p-4">
+                                    {% if item.content %}
+                                        <p class="text-gray-700 mb-4">{{ item.content|linebreaks }}</p>
+                                    {% endif %}
+                                    
+                                    <!-- Hashtags -->
+                                    {% if item.hashtags.all %}
+                                        <div class="mb-4">
+                                            {% for hashtag in item.hashtags.all %}
+                                                <span class="inline-block bg-blue-100 text-blue-800 text-sm px-2 py-1 rounded-full mr-2 mb-1">#{{ hashtag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Post Images/Media -->
+                                {% if item.media_files.all %}
+                                    <div class="relative">
+                                        {% for media in item.media_files.all|slice:":1" %}
+                                            {% if media.media_type == 'image' %}
+                                                <img src="{{ media.file.url }}" alt="{{ media.alt_text|default:item.content|truncatechars:50 }}" class="w-full max-h-80 object-cover">
+                                            {% elif media.media_type == 'video' %}
+                                                <video controls class="w-full max-h-80">
+                                                    <source src="{{ media.file.url }}" type="video/mp4">
+                                                    Your browser does not support the video tag.
+                                                </video>
+                                            {% endif %}
+                                        {% endfor %}
+                                        {% if item.media_files.count > 1 %}
+                                            <div class="absolute top-2 right-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-sm">
+                                                +{{ item.media_files.count|add:"-1" }} more
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                                
+                                <!-- Engagement Stats -->
+                                <div class="px-4 py-2 border-t border-gray-100">
+                                    <div class="flex items-center justify-between text-sm text-gray-600">
+                                        <span>{{ item.likes_count }} likes</span>
+                                        <span>{{ item.comments_count }} comments • {{ item.shares_count }} shares</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="px-4 py-3 border-t border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors" 
+                                                data-type="post" data-id="{{ item.id }}" onclick="likeContent(this)">
+                                            <i data-feather="heart" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Like</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="message-circle" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Comment</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="share" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Share</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="bookmark" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Save</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        {% elif item.type == 'reel' %}
+                            <!-- Reel Card -->
+                            <div class="bg-white rounded-xl shadow-sm post-card">
+                                <!-- Reel Header -->
+                                <div class="p-4 border-b border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-3">
+                                            {% if item.author.profile_picture %}
+                                                <img src="{{ item.author.profile_picture.url }}" alt="{{ item.author.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                                            {% else %}
+                                                <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                                                    <span class="text-white font-medium">{{ item.author.first_name.0 }}{{ item.author.last_name.0 }}</span>
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <h4 class="font-semibold text-gray-900">{{ item.author.get_full_name }}</h4>
+                                                {% if item.business %}
+                                                    <p class="text-sm text-blue-600">{{ item.business.name }}</p>
+                                                {% endif %}
+                                                <p class="text-xs text-gray-500">{{ item.created_at|timesince }} ago</p>
+                                            </div>
+                                        </div>
+                                        <button class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                                            <i data-feather="more-horizontal" class="h-5 w-5 text-gray-600"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Reel Content -->
+                                <div class="relative reel-container bg-black rounded-lg mx-4 my-4">
+                                    {% if item.video_file %}
+                                        <video controls class="w-full h-full object-cover rounded-lg">
+                                            <source src="{{ item.video_file.url }}" type="video/mp4">
+                                            Your browser does not support the video tag.
+                                        </video>
+                                    {% endif %}
+                                    
+                                    <!-- Reel Overlay Info -->
+                                    <div class="absolute bottom-4 left-4 right-4 text-white">
+                                        {% if item.title %}
+                                            <h3 class="font-semibold mb-1">{{ item.title }}</h3>
+                                        {% endif %}
+                                        {% if item.description %}
+                                            <p class="text-sm opacity-90">{{ item.description|truncatechars:100 }}</p>
+                                        {% endif %}
+                                        
+                                        <!-- Hashtags -->
+                                        {% if item.hashtags.all %}
+                                            <div class="mt-2">
+                                                {% for hashtag in item.hashtags.all %}
+                                                    <span class="inline-block text-sm mr-2">#{{ hashtag.name }}</span>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <!-- Engagement Stats -->
+                                <div class="px-4 py-2 border-t border-gray-100">
+                                    <div class="flex items-center justify-between text-sm text-gray-600">
+                                        <span>{{ item.likes_count }} likes</span>
+                                        <span>{{ item.views_count }} views • {{ item.comments_count }} comments</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="px-4 py-3 border-t border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+                                                data-type="reel" data-id="{{ item.id }}" onclick="likeContent(this)">
+                                            <i data-feather="heart" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Like</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="message-circle" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Comment</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="share" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Share</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="bookmark" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Save</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% empty %}
+                        <!-- Empty State -->
+                        <div class="bg-white rounded-xl shadow-sm p-12 text-center">
+                            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i data-feather="users" class="h-10 w-10 text-gray-400"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold text-gray-900 mb-2">Your feed is empty</h3>
+                            <p class="text-gray-600 mb-6">Follow some businesses and users to see their content in your feed.</p>
+                            <div class="space-x-4">
+                                <a href="/accounts/discover/" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                                    <i data-feather="compass" class="h-4 w-4 mr-2"></i>
+                                    Discover People
+                                </a>
+                                <a href="/business/directory/" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                                    <i data-feather="briefcase" class="h-4 w-4 mr-2"></i>
+                                    Find Businesses
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Load More Button -->
+                <div class="text-center mt-8">
+                    <button id="load-more-btn" class="inline-flex items-center px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                        <i data-feather="refresh-cw" class="h-4 w-4 mr-2"></i>
+                        Load More Content
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Right Sidebar - Suggestions & Trending -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-20 space-y-6">
+                    <!-- Trending Hashtags -->
+                    <div class="bg-white rounded-xl shadow-sm p-4">
+                        <h3 class="font-semibold text-gray-900 mb-4">Trending Hashtags</h3>
+                        <div class="space-y-3">
+                            {% for hashtag in trending_hashtags %}
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="font-medium text-gray-900">#{{ hashtag.name }}</p>
+                                    <p class="text-xs text-gray-500">{{ hashtag.usage_count }} posts</p>
+                                </div>
+                                <button class="text-primary-600 hover:text-primary-700 text-sm font-medium">Follow</button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Suggested Businesses -->
+                    <div class="bg-white rounded-xl shadow-sm p-4">
+                        <h3 class="font-semibold text-gray-900 mb-4">Suggested Businesses</h3>
+                        <div class="space-y-4">
+                            {% for business in suggested_businesses %}
+                            <div class="flex items-center space-x-3">
+                                {% if business.logo %}
+                                    <img src="{{ business.logo.url }}" alt="{{ business.name }}" class="w-10 h-10 rounded-full object-cover">
+                                {% else %}
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
+                                        <span class="text-white font-medium text-sm">{{ business.name.0 }}</span>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-1">
+                                    <h4 class="font-medium text-gray-900 text-sm">{{ business.name }}</h4>
+                                    <p class="text-xs text-gray-500">{{ business.category.name }}</p>
+                                </div>
+                                <button class="px-3 py-1 bg-primary-600 text-white text-xs rounded-full hover:bg-primary-700 transition-colors">
+                                    Follow
+                                </button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Post Modal -->
+<div id="createPostModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full mx-4">
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-900">Create Post</h3>
+                <button onclick="closeCreatePostModal()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <i data-feather="x" class="h-5 w-5 text-gray-600"></i>
+                </button>
+            </div>
+        </div>
+        
+        <form id="createPostForm" method="post" action="/content/create-post/" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="p-6">
+                <div class="flex items-start space-x-3 mb-4">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                    {% else %}
+                        <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                            <span class="text-white font-medium">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-900">{{ user.get_full_name }}</h4>
+                        <select name="privacy" class="text-sm text-gray-600 border-none bg-transparent">
+                            <option value="public">🌍 Public</option>
+                            <option value="followers">👥 Followers</option>
+                            <option value="private">🔒 Private</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <textarea name="content" placeholder="What's on your mind, {{ user.first_name }}?" 
+                          class="w-full border-none resize-none text-lg placeholder-gray-500 focus:outline-none"
+                          rows="4" maxlength="5000"></textarea>
+                
+                <!-- Media Upload Area -->
+                <div id="mediaUploadArea" class="mt-4 border-2 border-dashed border-gray-200 rounded-lg p-4 text-center hover:border-gray-300 transition-colors cursor-pointer hidden">
+                    <input type="file" id="mediaInput" name="media" accept="image/*,video/*" class="hidden" multiple>
+                    <i data-feather="upload" class="h-8 w-8 text-gray-400 mx-auto mb-2"></i>
+                    <p class="text-gray-600">Click to upload photos or videos</p>
+                    <p class="text-xs text-gray-500 mt-1">JPG, PNG, GIF, MP4 up to 10MB</p>
+                </div>
+                
+                <!-- Media Preview -->
+                <div id="mediaPreview" class="mt-4 hidden">
+                    <div class="grid grid-cols-2 gap-2" id="mediaGrid"></div>
+                </div>
+                
+                <!-- Post Options -->
+                <div class="mt-4 border border-gray-200 rounded-lg">
+                    <div class="p-3 border-b border-gray-200">
+                        <span class="text-sm font-medium text-gray-700">Add to your post</span>
+                    </div>
+                    <div class="p-3 flex items-center justify-between">
+                        <button type="button" onclick="toggleMediaUpload()" class="flex items-center space-x-2 text-green-600 hover:bg-green-50 px-3 py-2 rounded-lg transition-colors">
+                            <i data-feather="image" class="h-5 w-5"></i>
+                            <span class="text-sm font-medium">Photo/Video</span>
+                        </button>
+                        
+                        <button type="button" class="flex items-center space-x-2 text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg transition-colors">
+                            <i data-feather="map-pin" class="h-5 w-5"></i>
+                            <span class="text-sm font-medium">Location</span>
+                        </button>
+                        
+                        <button type="button" class="flex items-center space-x-2 text-orange-600 hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors">
+                            <i data-feather="smile" class="h-5 w-5"></i>
+                            <span class="text-sm font-medium">Feeling</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-6 border-t border-gray-200">
+                <button type="submit" id="postButton" disabled class="w-full bg-gray-300 text-gray-500 py-3 rounded-lg font-medium transition-colors cursor-not-allowed">
+                    Post
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize feather icons
+feather.replace();
+
+// Modal functions
+function openCreatePostModal() {
+    document.getElementById('createPostModal').classList.remove('hidden');
+    document.querySelector('#createPostModal textarea').focus();
+}
+
+function closeCreatePostModal() {
+    document.getElementById('createPostModal').classList.add('hidden');
+    document.getElementById('createPostForm').reset();
+    document.getElementById('mediaUploadArea').classList.add('hidden');
+    document.getElementById('mediaPreview').classList.add('hidden');
+    updatePostButton();
+}
+
+// Toggle media upload area
+function toggleMediaUpload() {
+    const uploadArea = document.getElementById('mediaUploadArea');
+    uploadArea.classList.toggle('hidden');
+    if (!uploadArea.classList.contains('hidden')) {
+        document.getElementById('mediaInput').click();
+    }
+}
+
+// Handle media input change
+document.getElementById('mediaInput').addEventListener('change', function(e) {
+    const files = Array.from(e.target.files);
+    const mediaGrid = document.getElementById('mediaGrid');
+    const mediaPreview = document.getElementById('mediaPreview');
+    
+    if (files.length > 0) {
+        mediaPreview.classList.remove('hidden');
+        mediaGrid.innerHTML = '';
+        
+        files.forEach((file, index) => {
+            const mediaItem = document.createElement('div');
+            mediaItem.className = 'relative';
+            
+            if (file.type.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.className = 'w-full h-32 object-cover rounded-lg';
+                mediaItem.appendChild(img);
+            } else if (file.type.startsWith('video/')) {
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(file);
+                video.className = 'w-full h-32 object-cover rounded-lg';
+                video.controls = true;
+                mediaItem.appendChild(video);
+            }
+            
+            // Add remove button
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600';
+            removeBtn.innerHTML = '×';
+            removeBtn.onclick = () => removeMedia(index);
+            mediaItem.appendChild(removeBtn);
+            
+            mediaGrid.appendChild(mediaItem);
+        });
+    } else {
+        mediaPreview.classList.add('hidden');
+    }
+    updatePostButton();
+});
+
+// Remove media item
+function removeMedia(index) {
+    const fileInput = document.getElementById('mediaInput');
+    const dt = new DataTransfer();
+    const files = Array.from(fileInput.files);
+    
+    files.forEach((file, i) => {
+        if (i !== index) dt.items.add(file);
+    });
+    
+    fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change'));
+}
+
+// Update post button state
+function updatePostButton() {
+    const content = document.querySelector('#createPostModal textarea').value.trim();
+    const hasMedia = document.getElementById('mediaInput').files.length > 0;
+    const postButton = document.getElementById('postButton');
+    
+    if (content.length > 0 || hasMedia) {
+        postButton.disabled = false;
+        postButton.className = 'w-full bg-primary-600 text-white py-3 rounded-lg font-medium hover:bg-primary-700 transition-colors';
+        postButton.textContent = 'Post';
+    } else {
+        postButton.disabled = true;
+        postButton.className = 'w-full bg-gray-300 text-gray-500 py-3 rounded-lg font-medium transition-colors cursor-not-allowed';
+        postButton.textContent = 'Post';
+    }
+}
+
+// Listen for content changes
+document.querySelector('#createPostModal textarea').addEventListener('input', updatePostButton);
+
+// Handle form submission
+document.getElementById('createPostForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const postButton = document.getElementById('postButton');
+    
+    // Show loading state
+    postButton.disabled = true;
+    postButton.textContent = 'Posting...';
+    postButton.className = 'w-full bg-gray-400 text-white py-3 rounded-lg font-medium cursor-not-allowed';
+    
+    fetch(this.action, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeCreatePostModal();
+            // Refresh the page to show new post
+            window.location.reload();
+        } else {
+            alert('Error creating post: ' + (data.error || 'Unknown error'));
+            updatePostButton();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error creating post. Please try again.');
+        updatePostButton();
+    });
+});
+
+// Navigation functions
+function createPost() {
+    openCreatePostModal();
+}
+
+function createReel() {
+    // Redirect to reel creation page  
+    window.location.href = '#create-reel';
+}
+
+// Like functionality
+function likeContent(button) {
+    const type = button.dataset.type;
+    const id = button.dataset.id;
+    
+    fetch(`/api/like/${type}/${id}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update like button and count
+            const icon = button.querySelector('i');
+            if (data.liked) {
+                icon.classList.add('liked');
+            } else {
+                icon.classList.remove('liked');
+            }
+            console.log('Like toggled successfully');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+// Load more content
+document.getElementById('load-more-btn')?.addEventListener('click', function() {
+    // Implement pagination loading
+    console.log('Loading more content...');
+});
+
+// Close modal when clicking outside
+document.getElementById('createPostModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeCreatePostModal();
+    }
+});
+
+// Auto-refresh every 30 seconds for new content
+setInterval(function() {
+    // Check for new posts
+    // Implementation depends on your polling strategy
+}, 30000);
+</script>
+{% endblock %}

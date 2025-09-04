@@ -1,0 +1,198 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Create Your Business | Business Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .create-business-hero {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .feature-card {
+        transition: all 0.3s ease;
+    }
+    .feature-card:hover {
+        transform: translateY(-5px);
+    }
+    .step-card {
+        border-left: 4px solid #8B5CF6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="create-business-hero relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+        <div class="text-center">
+            <h1 class="text-4xl md:text-6xl font-bold text-white mb-6">
+                Ready to Grow Your Business?
+            </h1>
+            <p class="text-xl text-purple-100 mb-8 max-w-3xl mx-auto">
+                Create your business profile and start connecting with thousands of potential customers. 
+                Share your story, showcase your products, and build your brand on BIZBOOK.
+            </p>
+            <a href="{% url 'business_dashboard:create_business' %}" 
+               class="inline-flex items-center px-8 py-4 border border-transparent text-lg font-medium rounded-lg text-purple-700 bg-white hover:bg-gray-50 transition-colors duration-200">
+                <i data-feather="plus-circle" class="mr-3 h-6 w-6"></i>
+                Create Your Business
+            </a>
+        </div>
+        
+        <!-- Floating Elements -->
+        <div class="absolute top-20 left-10 opacity-20">
+            <i data-feather="trending-up" class="h-16 w-16 text-white"></i>
+        </div>
+        <div class="absolute bottom-20 right-10 opacity-20">
+            <i data-feather="users" class="h-16 w-16 text-white"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="bg-gray-50 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">
+                Why Choose BIZBOOK for Your Business?
+            </h2>
+            <p class="text-gray-600 max-w-2xl mx-auto">
+                Join thousands of businesses that are already growing their customer base and increasing their revenue through our platform.
+            </p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="feature-card bg-white p-8 rounded-xl shadow-sm">
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-6">
+                    <i data-feather="target" class="h-6 w-6 text-purple-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-4">Targeted Reach</h3>
+                <p class="text-gray-600">
+                    Connect with customers who are specifically looking for your services in your area.
+                </p>
+            </div>
+            
+            <div class="feature-card bg-white p-8 rounded-xl shadow-sm">
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-6">
+                    <i data-feather="bar-chart-2" class="h-6 w-6 text-blue-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-4">Analytics & Insights</h3>
+                <p class="text-gray-600">
+                    Track your performance with detailed analytics and customer insights.
+                </p>
+            </div>
+            
+            <div class="feature-card bg-white p-8 rounded-xl shadow-sm">
+                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-6">
+                    <i data-feather="share-2" class="h-6 w-6 text-green-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-4">Social Integration</h3>
+                <p class="text-gray-600">
+                    Share posts, reels, and engage with your community through our social features.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="bg-white py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">
+                Get Started in 3 Simple Steps
+            </h2>
+            <p class="text-gray-600 max-w-2xl mx-auto">
+                Setting up your business profile is quick and easy. Follow these steps to get started.
+            </p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Step 1 -->
+            <div class="step-card bg-gray-50 p-8 rounded-xl">
+                <div class="flex items-center mb-6">
+                    <div class="w-10 h-10 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-4">
+                        1
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900">Business Details</h3>
+                </div>
+                <p class="text-gray-600">
+                    Fill in your business information, contact details, and location to create your profile.
+                </p>
+            </div>
+            
+            <!-- Step 2 -->
+            <div class="step-card bg-gray-50 p-8 rounded-xl">
+                <div class="flex items-center mb-6">
+                    <div class="w-10 h-10 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-4">
+                        2
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900">Upload Media</h3>
+                </div>
+                <p class="text-gray-600">
+                    Add your logo, cover image, and showcase your products or services with photos.
+                </p>
+            </div>
+            
+            <!-- Step 3 -->
+            <div class="step-card bg-gray-50 p-8 rounded-xl">
+                <div class="flex items-center mb-6">
+                    <div class="w-10 h-10 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-4">
+                        3
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900">Start Engaging</h3>
+                </div>
+                <p class="text-gray-600">
+                    Create posts, share reels, and start building relationships with your customers.
+                </p>
+            </div>
+        </div>
+        
+        <div class="text-center mt-12">
+            <a href="{% url 'business_dashboard:create_business' %}" 
+               class="inline-flex items-center px-8 py-4 border border-transparent text-lg font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 transition-colors duration-200">
+                <i data-feather="rocket" class="mr-3 h-6 w-6"></i>
+                Start Building Your Business
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Success Stories Section -->
+<div class="bg-gray-900 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-white mb-4">
+                Join Successful Businesses
+            </h2>
+            <p class="text-gray-300 max-w-2xl mx-auto">
+                See how other businesses are growing their customer base and revenue through BIZBOOK.
+            </p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <div class="text-3xl font-bold text-purple-400 mb-2">500+</div>
+                <div class="text-gray-300">Active Businesses</div>
+            </div>
+            
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <div class="text-3xl font-bold text-blue-400 mb-2">50K+</div>
+                <div class="text-gray-300">Monthly Users</div>
+            </div>
+            
+            <div class="bg-gray-800 p-6 rounded-xl">
+                <div class="text-3xl font-bold text-green-400 mb-2">95%</div>
+                <div class="text-gray-300">Customer Satisfaction</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize Feather icons
+    feather.replace();
+</script>
+{% endblock %}

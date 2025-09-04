@@ -1,0 +1,284 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Ad Campaigns{% endblock %}
+{% block dashboard_title %}Ad Campaigns{% endblock %}
+{% block dashboard_subtitle %}{{ current_business.name }} - Manage Your Advertising{% endblock %}
+
+{% block content %}
+<div class="space-y-6" 
+     data-campaigns-config="true"
+     data-has-performance-data="{% if daily_performance %}true{% else %}false{% endif %}"
+     data-has-campaign-types-data="{% if campaign_types_data %}true{% else %}false{% endif %}"
+     data-business-id="{{ current_business.id }}">
+    
+    <!-- Header Actions -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-900">Ad Campaigns</h2>
+            <p class="text-sm text-gray-600">Create and manage your advertising campaigns</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <select class="border-gray-300 rounded-lg text-sm" onchange="filterCampaigns(this.value)">
+                <option value="all">All Campaigns</option>
+                <option value="active">Active</option>
+                <option value="paused">Paused</option>
+                <option value="completed">Completed</option>
+            </select>
+            <a href="{% url 'business_dashboard:ads_create' %}?business={{ current_business.id }}" class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 transition-colors">
+                <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                Create Campaign
+            </a>
+        </div>
+    </div>
+
+    <!-- Campaign Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="target" class="h-5 w-5 text-blue-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Active Campaigns</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ active_campaigns_count|default:0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="dollar-sign" class="h-5 w-5 text-green-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Total Spent</p>
+                    <p class="text-2xl font-semibold text-gray-900">${{ total_spent|default:0|floatformat:2 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="mouse-pointer" class="h-5 w-5 text-purple-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Total Clicks</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ total_clicks|default:0 }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="trending-up" class="h-5 w-5 text-orange-600"></i>
+                    </div>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-500">Avg CTR</p>
+                    <p class="text-2xl font-semibold text-gray-900">{{ avg_ctr|default:0|floatformat:2 }}%</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Campaigns Table -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Your Campaigns</h3>
+        </div>
+        <div class="overflow-x-auto">
+            {% if ad_campaigns %}
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Campaign</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Budget</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Spent</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Clicks</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CTR</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for campaign in ad_campaigns %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-10 w-10">
+                                        {% if campaign.image %}
+                                            <img class="h-10 w-10 rounded-lg object-cover" src="{{ campaign.image.url }}" alt="{{ campaign.name }}">
+                                        {% else %}
+                                            <div class="h-10 w-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+                                                <i data-feather="target" class="h-5 w-5 text-white"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="ml-4">
+                                        <div class="text-sm font-medium text-gray-900">{{ campaign.name }}</div>
+                                        <div class="text-sm text-gray-500">{{ campaign.campaign_type|title }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                    {% if campaign.status == 'active' %}bg-green-100 text-green-800
+                                    {% elif campaign.status == 'paused' %}bg-yellow-100 text-yellow-800
+                                    {% elif campaign.status == 'completed' %}bg-gray-100 text-gray-800
+                                    {% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ campaign.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-900">${{ campaign.budget|floatformat:2 }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-900">${{ campaign.amount_spent|default:0|floatformat:2 }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-900">{{ campaign.clicks|default:0 }}</td>
+                            <td class="px-6 py-4 text-sm">
+                                {% with ctr=campaign.click_through_rate %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                    {% if ctr >= 2.0 %}bg-green-100 text-green-800
+                                    {% elif ctr >= 1.0 %}bg-yellow-100 text-yellow-800
+                                    {% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ ctr|default:0|floatformat:2 }}%
+                                </span>
+                                {% endwith %}
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="flex items-center space-x-2">
+                                    <a href="{% url 'business_dashboard:ads_detail' campaign.id %}?business={{ current_business.id }}" class="text-blue-600 hover:text-blue-700">View</a>
+                                    <span class="text-gray-300">|</span>
+                                    <a href="{% url 'business_dashboard:ads_edit' campaign.id %}?business={{ current_business.id }}" class="text-green-600 hover:text-green-700">Edit</a>
+                                    {% if campaign.status == 'active' %}
+                                    <span class="text-gray-300">|</span>
+                                    <button data-action="pause-campaign" data-campaign-id="{{ campaign.id }}" class="text-yellow-600 hover:text-yellow-700">Pause</button>
+                                    {% elif campaign.status == 'paused' %}
+                                    <span class="text-gray-300">|</span>
+                                    <button data-action="resume-campaign" data-campaign-id="{{ campaign.id }}" class="text-green-600 hover:text-green-700">Resume</button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- Pagination -->
+                {% if is_paginated %}
+                <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+                    <div class="flex-1 flex justify-between sm:hidden">
+                        {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">Previous</a>
+                        {% endif %}
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">Next</a>
+                        {% endif %}
+                    </div>
+                    <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                        <div>
+                            <p class="text-sm text-gray-700">
+                                Showing <span class="font-medium">{{ page_obj.start_index }}</span> to <span class="font-medium">{{ page_obj.end_index }}</span> of <span class="font-medium">{{ page_obj.paginator.count }}</span> results
+                            </p>
+                        </div>
+                        <div>
+                            <nav class="relative z-0 inline-flex rounded-lg shadow-sm -space-x-px" aria-label="Pagination">
+                                {% if page_obj.has_previous %}
+                                    <a href="?page=1" class="relative inline-flex items-center px-2 py-2 rounded-l-lg border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">First</a>
+                                    <a href="?page={{ page_obj.previous_page_number }}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Previous</a>
+                                {% endif %}
+                                
+                                {% for num in page_obj.paginator.page_range %}
+                                    {% if page_obj.number == num %}
+                                        <span class="relative inline-flex items-center px-4 py-2 border border-blue-500 bg-blue-50 text-sm font-medium text-blue-600">{{ num }}</span>
+                                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                        <a href="?page={{ num }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">{{ num }}</a>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if page_obj.has_next %}
+                                    <a href="?page={{ page_obj.next_page_number }}" class="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Next</a>
+                                    <a href="?page={{ page_obj.paginator.num_pages }}" class="relative inline-flex items-center px-2 py-2 rounded-r-lg border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Last</a>
+                                {% endif %}
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+            {% else %}
+                <div class="text-center py-16">
+                    <div class="mx-auto w-24 h-24 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-8">
+                        <i data-feather="target" class="h-12 w-12 text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-4">No Ad Campaigns Yet</h3>
+                    <p class="text-gray-600 mb-8 max-w-md mx-auto">
+                        Start advertising your business to reach more customers and grow your brand.
+                    </p>
+                    <a href="{% url 'business_dashboard:ads_create' %}?business={{ current_business.id }}" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-lg text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-200">
+                        <i data-feather="plus" class="h-5 w-5 mr-2"></i>
+                        Create Your First Campaign
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Campaign Performance Charts -->
+    {% if ad_campaigns %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Performance Over Time -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Performance Over Time</h3>
+            {% if daily_performance %}
+            <div class="h-64">
+                <canvas id="performanceChart"></canvas>
+            </div>
+            {% else %}
+            <div class="h-64 flex items-center justify-center text-gray-400">
+                <div class="text-center">
+                    <i data-feather="trending-up" class="h-16 w-16 mx-auto mb-4"></i>
+                    <p>No performance data available</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Campaign Types Breakdown -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Campaign Types</h3>
+            {% if campaign_types_data %}
+            <div class="h-64">
+                <canvas id="campaignTypesChart"></canvas>
+            </div>
+            {% else %}
+            <div class="h-64 flex items-center justify-center text-gray-400">
+                <div class="text-center">
+                    <i data-feather="pie-chart" class="h-16 w-16 mx-auto mb-4"></i>
+                    <p>No campaign type data available</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/business_ad_campaigns.js' %}"></script>
+{% endblock %}

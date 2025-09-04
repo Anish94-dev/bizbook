@@ -1,0 +1,623 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Create Your Business | Business Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-step {
+        display: none;
+    }
+    .form-step.active {
+        display: block;
+    }
+    .step-indicator {
+        transition: all 0.3s ease;
+    }
+    .step-indicator.completed {
+        background-color: #10B981;
+        color: white;
+    }
+    .step-indicator.current {
+        background-color: #8B5CF6;
+        color: white;
+    }
+    .image-upload-area {
+        border: 2px dashed #D1D5DB;
+        transition: all 0.3s ease;
+    }
+    .image-upload-area:hover {
+        border-color: #8B5CF6;
+        background-color: #F8FAFC;
+    }
+    .image-upload-area.dragover {
+        border-color: #8B5CF6;
+        background-color: #EDE9FE;
+    }
+    .preview-image {
+        max-width: 200px;
+        max-height: 150px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- Header -->
+        <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Create Your Business Profile</h1>
+                    <p class="text-gray-600 mt-1">Tell customers about your business and start building your presence</p>
+                </div>
+                <div class="flex items-center text-sm text-gray-500">
+                    <i data-feather="clock" class="h-4 w-4 mr-1"></i>
+                    Takes about 5 minutes
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-4">
+                    <div class="step-indicator current w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium" data-step="1">1</div>
+                    <div class="w-16 h-1 bg-gray-200 rounded"></div>
+                    <div class="step-indicator w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium" data-step="2">2</div>
+                    <div class="w-16 h-1 bg-gray-200 rounded"></div>
+                    <div class="step-indicator w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium" data-step="3">3</div>
+                    <div class="w-16 h-1 bg-gray-200 rounded"></div>
+                    <div class="step-indicator w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-sm font-medium" data-step="4">4</div>
+                </div>
+            </div>
+            <div class="text-sm text-gray-600">
+                <span id="step-title">Basic Information</span>
+            </div>
+        </div>
+
+        <!-- Business Creation Form -->
+        <div class="bg-white shadow-sm rounded-lg p-6">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mb-4 p-4 rounded-md {% if message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200{% else %}bg-green-50 text-green-800 border border-green-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form id="businessForm" method="post" enctype="multipart/form-data" action="{% url 'business_dashboard:create_business' %}">
+                {% csrf_token %}
+
+                <!-- Step 1: Basic Information -->
+                <div class="form-step active" data-step="1">
+                    <div class="mb-8">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Basic Business Information</h3>
+                        <p class="text-gray-600 mb-6">Let's start with the basics about your business</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-2">
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Business Name *</label>
+                            <input type="text" 
+                                   id="name" 
+                                   name="name" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="e.g., Anish's Coffee Shop">
+                        </div>
+
+                        <div>
+                            <label for="business_type" class="block text-sm font-medium text-gray-700 mb-2">Business Type *</label>
+                            <select id="business_type" 
+                                    name="business_type" 
+                                    required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="">Select Business Type</option>
+                                <option value="sole_proprietorship">Sole Proprietorship</option>
+                                <option value="partnership">Partnership</option>
+                                <option value="corporation">Corporation</option>
+                                <option value="llc">Limited Liability Company</option>
+                                <option value="nonprofit">Non-Profit Organization</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="col-span-2">
+                            <label for="tagline" class="block text-sm font-medium text-gray-700 mb-2">Business Tagline</label>
+                            <input type="text" 
+                                   id="tagline" 
+                                   name="tagline"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="e.g., Fresh coffee, warm atmosphere">
+                        </div>
+
+                        <div class="col-span-2">
+                            <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Business Description *</label>
+                            <textarea id="description" 
+                                      name="description" 
+                                      rows="4" 
+                                      required
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                      placeholder="Describe your business, what you offer, and what makes you unique..."></textarea>
+                        </div>
+
+                        <div>
+                            <label for="website" class="block text-sm font-medium text-gray-700 mb-2">Website URL</label>
+                            <input type="url" 
+                                   id="website" 
+                                   name="website"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="https://yourwebsite.com">
+                        </div>
+
+                        <div>
+                            <label for="founded_year" class="block text-sm font-medium text-gray-700 mb-2">Founded Year</label>
+                            <input type="number" 
+                                   id="founded_year" 
+                                   name="founded_year"
+                                   min="1800"
+                                   max="2025"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="2020">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Contact Information -->
+                <div class="form-step" data-step="2">
+                    <div class="mb-8">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Contact Information</h3>
+                        <p class="text-gray-600 mb-6">How can customers reach you?</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Business Email *</label>
+                            <input type="email" 
+                                   id="email" 
+                                   name="email" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="contact@yourBusiness.com">
+                        </div>
+
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                            <input type="tel" 
+                                   id="phone" 
+                                   name="phone" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="+1234567890">
+                        </div>
+
+                        <div class="col-span-2">
+                            <label for="street_address" class="block text-sm font-medium text-gray-700 mb-2">Street Address *</label>
+                            <input type="text" 
+                                   id="street_address" 
+                                   name="street_address" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="123 Main Street">
+                        </div>
+
+                        <div>
+                            <label for="city" class="block text-sm font-medium text-gray-700 mb-2">City *</label>
+                            <input type="text" 
+                                   id="city" 
+                                   name="city" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="New York">
+                        </div>
+
+                        <div>
+                            <label for="state" class="block text-sm font-medium text-gray-700 mb-2">State/Province *</label>
+                            <input type="text" 
+                                   id="state" 
+                                   name="state" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="NY">
+                        </div>
+
+                        <div>
+                            <label for="postal_code" class="block text-sm font-medium text-gray-700 mb-2">Postal Code *</label>
+                            <input type="text" 
+                                   id="postal_code" 
+                                   name="postal_code" 
+                                   required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                   placeholder="10001">
+                        </div>
+
+                        <div>
+                            <label for="country" class="block text-sm font-medium text-gray-700 mb-2">Country *</label>
+                            <select id="country" 
+                                    name="country" 
+                                    required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="">Select Country</option>
+                                <option value="United States">United States</option>
+                                <option value="Canada">Canada</option>
+                                <option value="United Kingdom">United Kingdom</option>
+                                <option value="Australia">Australia</option>
+                                <option value="India">India</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Business Details -->
+                <div class="form-step" data-step="3">
+                    <div class="mb-8">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Additional Details</h3>
+                        <p class="text-gray-600 mb-6">Help customers learn more about your business</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="employee_count" class="block text-sm font-medium text-gray-700 mb-2">Number of Employees</label>
+                            <select id="employee_count" 
+                                    name="employee_count"
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="">Select Range</option>
+                                <option value="1-10">1-10 employees</option>
+                                <option value="11-50">11-50 employees</option>
+                                <option value="51-200">51-200 employees</option>
+                                <option value="201-500">201-500 employees</option>
+                                <option value="500+">500+ employees</option>
+                            </select>
+                        </div>
+
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-4">Business Hours</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Monday:</label>
+                                    <input type="text" 
+                                           name="hours_monday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="9:00 AM - 5:00 PM"
+                                           value="9:00 AM - 5:00 PM">
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Tuesday:</label>
+                                    <input type="text" 
+                                           name="hours_tuesday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="9:00 AM - 5:00 PM"
+                                           value="9:00 AM - 5:00 PM">
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Wednesday:</label>
+                                    <input type="text" 
+                                           name="hours_wednesday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="9:00 AM - 5:00 PM"
+                                           value="9:00 AM - 5:00 PM">
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Thursday:</label>
+                                    <input type="text" 
+                                           name="hours_thursday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="9:00 AM - 5:00 PM"
+                                           value="9:00 AM - 5:00 PM">
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Friday:</label>
+                                    <input type="text" 
+                                           name="hours_friday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="9:00 AM - 5:00 PM"
+                                           value="9:00 AM - 5:00 PM">
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Saturday:</label>
+                                    <input type="text" 
+                                           name="hours_saturday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="Closed"
+                                           value="Closed">
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <label class="w-20 text-sm text-gray-600">Sunday:</label>
+                                    <input type="text" 
+                                           name="hours_sunday" 
+                                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                           placeholder="Closed"
+                                           value="Closed">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Social Media -->
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-4">Social Media (Optional)</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i data-feather="facebook" class="h-5 w-5 text-gray-400"></i>
+                                        </div>
+                                        <input type="url" 
+                                               name="facebook_url" 
+                                               class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                               placeholder="Facebook Page URL">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i data-feather="twitter" class="h-5 w-5 text-gray-400"></i>
+                                        </div>
+                                        <input type="url" 
+                                               name="twitter_url" 
+                                               class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                               placeholder="Twitter Profile URL">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i data-feather="instagram" class="h-5 w-5 text-gray-400"></i>
+                                        </div>
+                                        <input type="url" 
+                                               name="instagram_url" 
+                                               class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                               placeholder="Instagram Profile URL">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <i data-feather="linkedin" class="h-5 w-5 text-gray-400"></i>
+                                        </div>
+                                        <input type="url" 
+                                               name="linkedin_url" 
+                                               class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+                                               placeholder="LinkedIn Page URL">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Media Upload -->
+                <div class="form-step" data-step="4">
+                    <div class="mb-8">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Business Media</h3>
+                        <p class="text-gray-600 mb-6">Upload your logo and cover image to make your profile stand out</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Logo Upload -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-4">Business Logo</label>
+                            <div class="image-upload-area rounded-lg p-6 text-center cursor-pointer" onclick="document.getElementById('logo').click()">
+                                <div id="logoPreview" class="hidden mb-4">
+                                    <img id="logoImage" class="preview-image mx-auto" alt="Logo Preview">
+                                </div>
+                                <div id="logoUploadText">
+                                    <i data-feather="image" class="h-12 w-12 text-gray-400 mx-auto mb-4"></i>
+                                    <p class="text-gray-600 mb-2">Click to upload your business logo</p>
+                                    <p class="text-sm text-gray-500">PNG, JPG up to 2MB (Recommended: 200x200px)</p>
+                                </div>
+                                <input type="file" 
+                                       id="logo" 
+                                       name="logo" 
+                                       accept="image/*" 
+                                       class="hidden"
+                                       onchange="previewImage(this, 'logoImage', 'logoPreview', 'logoUploadText')">
+                            </div>
+                        </div>
+
+                        <!-- Cover Image Upload -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-4">Cover Image</label>
+                            <div class="image-upload-area rounded-lg p-6 text-center cursor-pointer" onclick="document.getElementById('cover_image').click()">
+                                <div id="coverPreview" class="hidden mb-4">
+                                    <img id="coverImage" class="preview-image mx-auto" alt="Cover Preview">
+                                </div>
+                                <div id="coverUploadText">
+                                    <i data-feather="image" class="h-12 w-12 text-gray-400 mx-auto mb-4"></i>
+                                    <p class="text-gray-600 mb-2">Click to upload your cover image</p>
+                                    <p class="text-sm text-gray-500">PNG, JPG up to 5MB (Recommended: 1200x400px)</p>
+                                </div>
+                                <input type="file" 
+                                       id="cover_image" 
+                                       name="cover_image" 
+                                       accept="image/*" 
+                                       class="hidden"
+                                       onchange="previewImage(this, 'coverImage', 'coverPreview', 'coverUploadText')">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Final Review -->
+                    <div class="mt-8 p-6 bg-purple-50 rounded-lg">
+                        <h4 class="text-lg font-medium text-purple-900 mb-2">Ready to Launch!</h4>
+                        <p class="text-purple-700 text-sm">
+                            Your business profile will be submitted for verification. Once approved, 
+                            customers will be able to find and interact with your business.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex justify-between mt-8 pt-6 border-t border-gray-200">
+                    <button type="button" 
+                            id="prevBtn" 
+                            onclick="changeStep(-1)"
+                            class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors duration-200"
+                            style="display: none;">
+                        <i data-feather="chevron-left" class="h-4 w-4 mr-1"></i>
+                        Previous
+                    </button>
+                    
+                    <button type="button" 
+                            id="nextBtn" 
+                            onclick="changeStep(1)"
+                            class="px-6 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors duration-200">
+                        Next
+                        <i data-feather="chevron-right" class="h-4 w-4 ml-1"></i>
+                    </button>
+                    
+                    <button type="submit" 
+                            id="submitBtn" 
+                            class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors duration-200"
+                            style="display: none;">
+                        <i data-feather="check" class="h-4 w-4 mr-1"></i>
+                        Create Business
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentStep = 1;
+    const totalSteps = 4;
+    
+    const stepTitles = {
+        1: 'Basic Information',
+        2: 'Contact Information', 
+        3: 'Business Details',
+        4: 'Media & Review'
+    };
+
+    function changeStep(direction) {
+        const newStep = currentStep + direction;
+        
+        if (newStep < 1 || newStep > totalSteps) return;
+        
+        // Validate current step before proceeding
+        if (direction > 0 && !validateStep(currentStep)) {
+            return;
+        }
+        
+        // Hide current step
+        document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.remove('active');
+        document.querySelector(`.step-indicator[data-step="${currentStep}"]`).classList.remove('current');
+        
+        // Mark current step as completed if moving forward
+        if (direction > 0) {
+            document.querySelector(`.step-indicator[data-step="${currentStep}"]`).classList.add('completed');
+        }
+        
+        // Show new step
+        currentStep = newStep;
+        document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.add('active');
+        document.querySelector(`.step-indicator[data-step="${currentStep}"]`).classList.add('current');
+        
+        // Update step title
+        document.getElementById('step-title').textContent = stepTitles[currentStep];
+        
+        // Update navigation buttons
+        updateNavigationButtons();
+    }
+
+    function validateStep(step) {
+        const stepElement = document.querySelector(`.form-step[data-step="${step}"]`);
+        const requiredFields = stepElement.querySelectorAll('[required]');
+        
+        for (let field of requiredFields) {
+            if (!field.value.trim()) {
+                field.focus();
+                field.classList.add('border-red-500');
+                
+                // Show error message
+                showError(`Please fill in all required fields before continuing.`);
+                return false;
+            } else {
+                field.classList.remove('border-red-500');
+            }
+        }
+        
+        return true;
+    }
+
+    function updateNavigationButtons() {
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        
+        // Show/hide previous button
+        prevBtn.style.display = currentStep > 1 ? 'inline-flex' : 'none';
+        
+        // Show/hide next vs submit button
+        if (currentStep === totalSteps) {
+            nextBtn.style.display = 'none';
+            submitBtn.style.display = 'inline-flex';
+        } else {
+            nextBtn.style.display = 'inline-flex';
+            submitBtn.style.display = 'none';
+        }
+    }
+
+    function previewImage(input, imageId, previewId, textId) {
+        const file = input.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(imageId).src = e.target.result;
+                document.getElementById(previewId).classList.remove('hidden');
+                document.getElementById(textId).classList.add('hidden');
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function showError(message) {
+        // Create or update error message
+        let errorDiv = document.getElementById('stepError');
+        if (!errorDiv) {
+            errorDiv = document.createElement('div');
+            errorDiv.id = 'stepError';
+            errorDiv.className = 'mb-4 p-4 rounded-md bg-red-50 text-red-800 border border-red-200';
+            document.querySelector('.form-step.active').insertBefore(errorDiv, document.querySelector('.form-step.active').firstChild);
+        }
+        errorDiv.textContent = message;
+        
+        // Remove error after 5 seconds
+        setTimeout(() => {
+            if (errorDiv && errorDiv.parentNode) {
+                errorDiv.parentNode.removeChild(errorDiv);
+            }
+        }, 5000);
+    }
+
+    // Form submission validation
+    document.getElementById('businessForm').addEventListener('submit', function(e) {
+        // Validate all steps
+        for (let i = 1; i <= totalSteps; i++) {
+            if (!validateStep(i)) {
+                e.preventDefault();
+                currentStep = i;
+                // Show the step with errors
+                document.querySelectorAll('.form-step').forEach(step => step.classList.remove('active'));
+                document.querySelector(`.form-step[data-step="${i}"]`).classList.add('active');
+                return;
+            }
+        }
+        
+        // Show loading state
+        document.getElementById('submitBtn').innerHTML = '<i data-feather="loader" class="h-4 w-4 mr-1 animate-spin"></i> Creating Business...';
+        document.getElementById('submitBtn').disabled = true;
+    });
+
+    // Initialize
+    feather.replace();
+    updateNavigationButtons();
+</script>
+{% endblock %}

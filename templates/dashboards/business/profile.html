@@ -1,0 +1,349 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Business Profile{% endblock %}
+{% block dashboard_title %}Business Profile{% endblock %}
+{% block dashboard_subtitle %}{{ current_business.name }} - Manage Your Business Information{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    
+    <!-- Business Profile Form -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Business Information</h3>
+            <p class="text-sm text-gray-600 mt-1">Update your business profile to help customers find and connect with you.</p>
+        </div>
+        <div class="p-6">
+            <form method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Business Logo -->
+                <div class="flex items-center space-x-6">
+                    <div class="shrink-0">
+                        {% if current_business.logo %}
+                            <img class="h-20 w-20 object-cover rounded-lg" src="{{ current_business.logo.url }}" alt="{{ current_business.name }}">
+                        {% else %}
+                            <div class="h-20 w-20 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+                                <i data-feather="briefcase" class="h-10 w-10 text-white"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-1">
+                        <label for="logo" class="block text-sm font-medium text-gray-700">Business Logo</label>
+                        <div class="mt-1 flex items-center space-x-4">
+                            <input type="file" name="logo" id="logo" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">JPG, PNG, GIF up to 2MB</p>
+                    </div>
+                </div>
+
+                <!-- Business Details Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Left Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700">Business Name *</label>
+                            <input type="text" name="name" id="name" value="{{ current_business.name }}" required 
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+
+                        <div>
+                            <label for="category" class="block text-sm font-medium text-gray-700">Category *</label>
+                            <select name="category" id="category" required 
+                                    class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Select a category</option>
+                                <option value="restaurant" {% if current_business.category == 'restaurant' %}selected{% endif %}>Restaurant</option>
+                                <option value="retail" {% if current_business.category == 'retail' %}selected{% endif %}>Retail</option>
+                                <option value="service" {% if current_business.category == 'service' %}selected{% endif %}>Service</option>
+                                <option value="technology" {% if current_business.category == 'technology' %}selected{% endif %}>Technology</option>
+                                <option value="healthcare" {% if current_business.category == 'healthcare' %}selected{% endif %}>Healthcare</option>
+                                <option value="education" {% if current_business.category == 'education' %}selected{% endif %}>Education</option>
+                                <option value="entertainment" {% if current_business.category == 'entertainment' %}selected{% endif %}>Entertainment</option>
+                                <option value="other" {% if current_business.category == 'other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                            <input type="tel" name="phone" id="phone" value="{{ current_business.phone }}" 
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700">Business Email</label>
+                            <input type="email" name="email" id="email" value="{{ current_business.email }}" 
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+
+                        <div>
+                            <label for="website" class="block text-sm font-medium text-gray-700">Website</label>
+                            <input type="url" name="website" id="website" value="{{ current_business.website }}" 
+                                   placeholder="https://yourwebsite.com"
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="space-y-4">
+                        <div>
+                            <label for="address" class="block text-sm font-medium text-gray-700">Business Address</label>
+                            <textarea name="address" id="address" rows="3" 
+                                      class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">{{ current_business.address }}</textarea>
+                        </div>
+
+                        <div>
+                            <label for="description" class="block text-sm font-medium text-gray-700">Business Description</label>
+                            <textarea name="description" id="description" rows="4" 
+                                      placeholder="Tell customers about your business..."
+                                      class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">{{ current_business.description }}</textarea>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="established_year" class="block text-sm font-medium text-gray-700">Established Year</label>
+                                <input type="number" name="established_year" id="established_year" value="{{ current_business.established_year }}" 
+                                       min="1900" max="2025"
+                                       class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label for="employee_count" class="block text-sm font-medium text-gray-700">Employee Count</label>
+                                <select name="employee_count" id="employee_count" 
+                                        class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">Select size</option>
+                                    <option value="1-10" {% if current_business.employee_count == '1-10' %}selected{% endif %}>1-10 employees</option>
+                                    <option value="11-50" {% if current_business.employee_count == '11-50' %}selected{% endif %}>11-50 employees</option>
+                                    <option value="51-200" {% if current_business.employee_count == '51-200' %}selected{% endif %}>51-200 employees</option>
+                                    <option value="201+" {% if current_business.employee_count == '201+' %}selected{% endif %}>201+ employees</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operating Hours -->
+                <div>
+                    <h4 class="text-md font-medium text-gray-900 mb-4">Operating Hours</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4">
+                        {% for day in days_of_week %}
+                        <div class="flex flex-col space-y-2">
+                            <label class="text-sm font-medium text-gray-700">{{ day.name }}</label>
+                            <div class="flex items-center space-x-2">
+                                <input type="checkbox" name="{{ day.code }}_open" id="{{ day.code }}_open" 
+                                       {% if day.is_open %}checked{% endif %}
+                                       class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                <label for="{{ day.code }}_open" class="text-xs text-gray-600">Open</label>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1">
+                                <input type="time" name="{{ day.code }}_open_time" value="{{ day.open_time }}" 
+                                       class="text-xs border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500">
+                                <input type="time" name="{{ day.code }}_close_time" value="{{ day.close_time }}" 
+                                       class="text-xs border-gray-300 rounded focus:ring-blue-500 focus:border-blue-500">
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Social Media Links -->
+                <div>
+                    <h4 class="text-md font-medium text-gray-900 mb-4">Social Media</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="facebook_url" class="block text-sm font-medium text-gray-700">Facebook</label>
+                            <input type="url" name="facebook_url" id="facebook_url" value="{{ current_business.facebook_url }}" 
+                                   placeholder="https://facebook.com/yourbusiness"
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="instagram_url" class="block text-sm font-medium text-gray-700">Instagram</label>
+                            <input type="url" name="instagram_url" id="instagram_url" value="{{ current_business.instagram_url }}" 
+                                   placeholder="https://instagram.com/yourbusiness"
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="twitter_url" class="block text-sm font-medium text-gray-700">Twitter</label>
+                            <input type="url" name="twitter_url" id="twitter_url" value="{{ current_business.twitter_url }}" 
+                                   placeholder="https://twitter.com/yourbusiness"
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="linkedin_url" class="block text-sm font-medium text-gray-700">LinkedIn</label>
+                            <input type="url" name="linkedin_url" id="linkedin_url" value="{{ current_business.linkedin_url }}" 
+                                   placeholder="https://linkedin.com/company/yourbusiness"
+                                   class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Business Features -->
+                <div>
+                    <h4 class="text-md font-medium text-gray-900 mb-4">Business Features</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {% for feature in business_features %}
+                        <label class="flex items-center">
+                            <input type="checkbox" name="features" value="{{ feature.value }}" 
+                                   {% if feature.value in current_business.features %}checked{% endif %}
+                                   class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2 text-sm text-gray-700">{{ feature.label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200">
+                    <button type="button" onclick="previewProfile()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                        <i data-feather="eye" class="h-4 w-4 mr-2"></i>
+                        Preview
+                    </button>
+                    <button type="submit" class="inline-flex items-center px-6 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        <i data-feather="save" class="h-4 w-4 mr-2"></i>
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Business Gallery -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-medium text-gray-900">Business Gallery</h3>
+                <button onclick="openGalleryUpload()" class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700">
+                    <i data-feather="upload" class="h-4 w-4 mr-2"></i>
+                    Add Photos
+                </button>
+            </div>
+        </div>
+        <div class="p-6">
+            {% if business_images %}
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {% for image in business_images %}
+                    <div class="relative group">
+                        <img src="{{ image.image.url }}" alt="{{ image.caption }}" class="w-full h-32 object-cover rounded-lg">
+                        <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all duration-200 rounded-lg flex items-center justify-center">
+                            <div class="opacity-0 group-hover:opacity-100 transition-opacity flex space-x-2">
+                                <button data-action="edit-image" data-image-id="{{ image.id }}" class="p-2 bg-white rounded-full shadow-lg hover:bg-gray-50">
+                                    <i data-feather="edit" class="h-4 w-4 text-gray-600"></i>
+                                </button>
+                                <button data-action="delete-image" data-image-id="{{ image.id }}" class="p-2 bg-white rounded-full shadow-lg hover:bg-gray-50">
+                                    <i data-feather="trash-2" class="h-4 w-4 text-red-600"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% if image.caption %}
+                        <p class="text-xs text-gray-600 mt-1 truncate">{{ image.caption }}</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-12">
+                    <div class="w-20 h-20 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="image" class="h-8 w-8 text-gray-400"></i>
+                    </div>
+                    <h4 class="text-lg font-medium text-gray-900 mb-2">No Photos Yet</h4>
+                    <p class="text-gray-600 mb-6">Add photos to showcase your business</p>
+                    <button onclick="openGalleryUpload()" class="inline-flex items-center px-6 py-3 bg-blue-600 border border-transparent rounded-lg text-base font-medium text-white hover:bg-blue-700">
+                        <i data-feather="upload" class="h-5 w-5 mr-2"></i>
+                        Upload Photos
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Business Statistics -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Business Statistics</h3>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="text-center">
+                    <div class="text-3xl font-bold text-blue-600">{{ profile_completeness }}%</div>
+                    <div class="text-sm text-gray-500">Profile Completeness</div>
+                    <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                        <div class="bg-blue-600 h-2 rounded-full profile-progress" data-width="{{ profile_completeness }}"></div>
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <div class="text-3xl font-bold text-green-600">{{ current_business.followers.count }}</div>
+                    <div class="text-sm text-gray-500">Total Followers</div>
+                    <div class="text-xs text-gray-400 mt-1">+{{ new_followers_week }} this week</div>
+                </div>
+                
+                <div class="text-center">
+                    <div class="text-3xl font-bold text-purple-600">{{ avg_rating|floatformat:1 }}</div>
+                    <div class="text-sm text-gray-500">Average Rating</div>
+                    <div class="flex items-center justify-center mt-1">
+                        {% for i in "12345" %}
+                            <i data-feather="star" class="h-4 w-4 {% if forloop.counter <= avg_rating %}text-yellow-400 fill-current{% else %}text-gray-300{% endif %}"></i>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Gallery Upload Modal -->
+<div id="galleryModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+            <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <form method="post" enctype="multipart/form-data" action="{% url 'business_dashboard:gallery_upload' %}?business={{ current_business.id }}">
+                {% csrf_token %}
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="flex items-center mb-4">
+                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 sm:mx-0 sm:h-10 sm:w-10">
+                            <i data-feather="upload" class="h-6 w-6 text-blue-600"></i>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900">Upload Photos</h3>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label for="gallery_images" class="block text-sm font-medium text-gray-700">Select Images</label>
+                            <input type="file" name="images" id="gallery_images" multiple accept="image/*" 
+                                   class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                            <p class="text-xs text-gray-500 mt-1">You can select multiple images at once</p>
+                        </div>
+                        
+                        <div>
+                            <label for="gallery_caption" class="block text-sm font-medium text-gray-700">Caption (optional)</label>
+                            <textarea name="caption" id="gallery_caption" rows="2" 
+                                      placeholder="Add a description for these images..."
+                                      class="mt-1 block w-full border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button type="submit" class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 sm:ml-3 sm:w-auto sm:text-sm">
+                        Upload
+                    </button>
+                    <button type="button" onclick="closeGalleryModal()" class="mt-3 w-full inline-flex justify-center rounded-lg border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:w-auto sm:text-sm">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/business_dashboard_profile.js' %}"></script>
+{% endblock %}

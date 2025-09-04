@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} - BIZBOOK</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Alpine.js for Interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- Dashboard Fixes CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/dashboard-fixes.css' %}">
+    
+    <style>
+        .dashboard-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar-active {
+            background: rgba(139, 92, 246, 0.1);
+            border-right: 3px solid #8b5cf6;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Dashboard Container -->
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <div class="hidden lg:flex lg:flex-shrink-0">
+            <div class="flex flex-col w-72 bg-white border-r border-gray-200">
+                
+                <!-- Dashboard Header -->
+                <div class="flex items-center justify-between p-6 bg-gradient-to-r from-purple-600 to-indigo-600">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                            <i data-feather="activity" class="h-6 w-6 text-purple-600"></i>
+                        </div>
+                        <div class="text-white">
+                            <h1 class="text-lg font-semibold">
+                                {% block dashboard_title %}Dashboard{% endblock %}
+                            </h1>
+                            <p class="text-sm text-purple-100">
+                                {% block dashboard_subtitle %}Welcome back{% endblock %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Info -->
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <div class="flex items-center space-x-3">
+                        {% if user.profile_picture %}
+                            <img class="h-10 w-10 rounded-full object-cover" src="{{ user.profile_picture.url }}" alt="{{ user.get_full_name }}">
+                        {% else %}
+                            <div class="h-10 w-10 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full flex items-center justify-center">
+                                <span class="text-white font-semibold text-sm">{{ user.first_name.0|default:user.username.0|upper }}</span>
+                            </div>
+                        {% endif %}
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate">{{ user.get_full_name|default:user.username }}</p>
+                            <p class="text-xs text-gray-500 truncate">{{ user.email }}</p>
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
+                                {% if user.user_type == 'business' %}bg-blue-100 text-blue-800
+                                {% elif user.is_superuser %}bg-red-100 text-red-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                                {% if user.is_superuser %}Super Admin
+                                {% elif user.user_type == 'business' %}Business Owner
+                                {% else %}User{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="flex-1 overflow-y-auto">
+                    <nav class="py-4 space-y-1">
+                        {% block sidebar_nav %}{% endblock %}
+                    </nav>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="p-4 border-t border-gray-200">
+                    <div class="space-y-2">
+                        <a href="{% url 'home' %}" class="flex items-center px-3 py-2 text-sm text-gray-600 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors">
+                            <i data-feather="home" class="h-4 w-4 mr-3"></i>
+                            Back to Platform
+                        </a>
+                        <a href="{% url 'accounts:logout' %}" class="flex items-center px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                            <i data-feather="log-out" class="h-4 w-4 mr-3"></i>
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-40 lg:hidden" x-data="{ sidebarOpen: false }">
+            <div class="fixed inset-0 bg-gray-600 bg-opacity-75" @click="sidebarOpen = false"></div>
+            <div class="relative flex flex-col flex-1 w-full max-w-xs bg-white">
+                <!-- Mobile sidebar content (same as desktop) -->
+                <div class="absolute top-0 right-0 p-1 -mr-12">
+                    <button @click="sidebarOpen = false" class="flex items-center justify-center w-10 h-10 ml-1 rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white">
+                        <i data-feather="x" class="w-6 h-6 text-white"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 overflow-hidden">
+            <div class="flex flex-col h-full">
+                
+                <!-- Top Header -->
+                <header class="bg-white shadow-sm border-b border-gray-200">
+                    <div class="flex items-center justify-between px-6 py-4">
+                        <div class="flex items-center">
+                            <!-- Mobile menu button -->
+                            <button @click="sidebarOpen = true" class="lg:hidden p-2 text-gray-600 hover:text-purple-600">
+                                <i data-feather="menu" class="h-6 w-6"></i>
+                            </button>
+                            
+                            <div class="ml-4 lg:ml-0">
+                                <h2 class="text-2xl font-semibold text-gray-900">
+                                    {% block page_title %}Dashboard{% endblock %}
+                                </h2>
+                                <p class="text-sm text-gray-600">
+                                    {% block page_description %}Manage your account and settings{% endblock %}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Header Actions -->
+                        <div class="flex items-center space-x-4">
+                            {% block header_actions %}
+                            <!-- Search -->
+                            <div class="relative hidden md:block">
+                                <input type="text" placeholder="Search..." class="w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <i data-feather="search" class="absolute left-3 top-2.5 h-4 w-4 text-gray-400"></i>
+                            </div>
+                            
+                            <!-- Notifications -->
+                            <button class="p-2 text-gray-600 hover:text-purple-600 hover:bg-purple-50 rounded-lg relative">
+                                <i data-feather="bell" class="h-5 w-5"></i>
+                                <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                            </button>
+                            {% endblock %}
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Main Content -->
+                <main class="flex-1 overflow-y-auto p-6">
+                    
+                    <!-- Messages -->
+                    {% if messages %}
+                        <div class="mb-6 space-y-2">
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} px-4 py-3 rounded-lg border flex items-center space-x-3
+                                    {% if message.tags == 'success' %}bg-green-50 text-green-800 border-green-200
+                                    {% elif message.tags == 'error' %}bg-red-50 text-red-800 border-red-200
+                                    {% elif message.tags == 'warning' %}bg-yellow-50 text-yellow-800 border-yellow-200
+                                    {% else %}bg-blue-50 text-blue-800 border-blue-200{% endif %}">
+                                    <i data-feather="{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}x-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}info{% endif %}" class="h-5 w-5"></i>
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Page Content -->
+                    {% block content %}{% endblock %}
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Feather Icons
+        feather.replace();
+        
+        // Dashboard common functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add active class to current navigation item
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.sidebar-nav-link');
+            
+            navLinks.forEach(link => {
+                if (link.getAttribute('href') === currentPath) {
+                    link.classList.add('sidebar-active');
+                }
+            });
+        });
+    </script>
+    
+    <!-- Dashboard Progress Bar Handler -->
+    <script src="{% static 'js/dashboard-progress.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

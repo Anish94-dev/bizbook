@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Join BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .auth-form {
+        backdrop-filter: blur(10px);
+        background: rgba(255, 255, 255, 0.95);
+    }
+    .user-type-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .user-type-card:hover {
+        transform: translateY(-2px);
+    }
+    .user-type-card.selected {
+        border: 2px solid #8B5CF6;
+        background: #F3F4F6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-lg w-full space-y-8">
+        <div>
+            <div class="mx-auto h-16 w-16 flex items-center justify-center rounded-full bg-gradient-to-r from-purple-500 to-blue-500">
+                <i data-feather="briefcase" class="h-8 w-8 text-white"></i>
+            </div>
+            <h2 class="mt-6 text-center text-3xl font-extrabold text-white">
+                Join BIZBOOK Today
+            </h2>
+            <p class="mt-2 text-center text-sm text-gray-200">
+                Already have an account? 
+                <a href="{% url 'accounts:login' %}" class="font-medium text-white hover:text-gray-100 underline">
+                    Sign in here
+                </a>
+            </p>
+        </div>
+        
+        <div class="auth-form rounded-lg shadow-xl p-8">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mb-4 p-4 rounded-md {% if message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200{% else %}bg-green-50 text-green-800 border border-green-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <form class="space-y-6" action="{% url 'accounts:register' %}" method="POST" id="registrationForm">
+                {% csrf_token %}
+                
+                <!-- User Type Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">
+                        I want to join as:
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="user-type-card p-4 border border-gray-300 rounded-lg" data-type="regular">
+                            <div class="flex items-center">
+                                <i data-feather="user" class="h-6 w-6 text-blue-500 mr-3"></i>
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-900">Individual</h4>
+                                    <p class="text-xs text-gray-600">Personal account</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="user-type-card p-4 border border-gray-300 rounded-lg" data-type="business">
+                            <div class="flex items-center">
+                                <i data-feather="briefcase" class="h-6 w-6 text-purple-500 mr-3"></i>
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-900">Business</h4>
+                                    <p class="text-xs text-gray-600">Business account</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="user_type" id="userType" value="regular">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="first_name" class="block text-sm font-medium text-gray-700">
+                            First Name *
+                        </label>
+                        <input 
+                            id="first_name" 
+                            name="first_name" 
+                            type="text" 
+                            required 
+                            class="mt-1 appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                            placeholder="John"
+                        >
+                    </div>
+                    
+                    <div>
+                        <label for="last_name" class="block text-sm font-medium text-gray-700">
+                            Last Name *
+                        </label>
+                        <input 
+                            id="last_name" 
+                            name="last_name" 
+                            type="text" 
+                            required 
+                            class="mt-1 appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                            placeholder="Doe"
+                        >
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700">
+                        Username *
+                    </label>
+                    <div class="mt-1 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-feather="at-sign" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input 
+                            id="username" 
+                            name="username" 
+                            type="text" 
+                            required 
+                            class="appearance-none rounded-md relative block w-full pl-10 pr-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                            placeholder="johndoe"
+                        >
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700">
+                        Email Address *
+                    </label>
+                    <div class="mt-1 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-feather="mail" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input 
+                            id="email" 
+                            name="email" 
+                            type="email" 
+                            required 
+                            class="appearance-none rounded-md relative block w-full pl-10 pr-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                            placeholder="john@example.com"
+                        >
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="password1" class="block text-sm font-medium text-gray-700">
+                        Password *
+                    </label>
+                    <div class="mt-1 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-feather="lock" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input 
+                            id="password1" 
+                            name="password1" 
+                            type="password" 
+                            required 
+                            class="appearance-none rounded-md relative block w-full pl-10 pr-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                            placeholder="Choose a strong password"
+                        >
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="password2" class="block text-sm font-medium text-gray-700">
+                        Confirm Password *
+                    </label>
+                    <div class="mt-1 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-feather="lock" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input 
+                            id="password2" 
+                            name="password2" 
+                            type="password" 
+                            required 
+                            class="appearance-none rounded-md relative block w-full pl-10 pr-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm" 
+                            placeholder="Confirm your password"
+                        >
+                    </div>
+                </div>
+
+                <div class="flex items-center">
+                    <input 
+                        id="terms" 
+                        name="terms" 
+                        type="checkbox" 
+                        required
+                        class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                    >
+                    <label for="terms" class="ml-2 block text-sm text-gray-900">
+                        I agree to the 
+                        <a href="#" class="text-purple-600 hover:text-purple-500">Terms of Service</a> 
+                        and 
+                        <a href="#" class="text-purple-600 hover:text-purple-500">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <div>
+                    <button 
+                        type="submit" 
+                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition duration-200"
+                    >
+                        <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                            <i data-feather="user-plus" class="h-5 w-5 text-purple-300 group-hover:text-purple-200"></i>
+                        </span>
+                        Create my account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize Feather icons
+    feather.replace();
+    
+    // Handle user type selection
+    document.querySelectorAll('.user-type-card').forEach(card => {
+        card.addEventListener('click', function() {
+            // Remove selected class from all cards
+            document.querySelectorAll('.user-type-card').forEach(c => c.classList.remove('selected'));
+            
+            // Add selected class to clicked card
+            this.classList.add('selected');
+            
+            // Update hidden input
+            document.getElementById('userType').value = this.dataset.type;
+        });
+    });
+    
+    // Set default selection
+    document.querySelector('.user-type-card[data-type="regular"]').classList.add('selected');
+    
+    // Form validation
+    document.getElementById('registrationForm').addEventListener('submit', function(e) {
+        const password1 = document.getElementById('password1').value;
+        const password2 = document.getElementById('password2').value;
+        
+        if (password1 !== password2) {
+            e.preventDefault();
+            alert('Passwords do not match');
+            return;
+        }
+        
+        if (password1.length < 8) {
+            e.preventDefault();
+            alert('Password must be at least 8 characters long');
+            return;
+        }
+        
+        if (!document.getElementById('terms').checked) {
+            e.preventDefault();
+            alert('Please accept the Terms of Service and Privacy Policy');
+            return;
+        }
+    });
+</script>
+{% endblock %}

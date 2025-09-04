@@ -1,0 +1,470 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Create Post | Business Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-area {
+        border: 2px dashed #D1D5DB;
+        transition: all 0.3s ease;
+        min-height: 200px;
+    }
+    .upload-area:hover {
+        border-color: #8B5CF6;
+        background-color: #F8FAFC;
+    }
+    .upload-area.dragover {
+        border-color: #8B5CF6;
+        background-color: #EDE9FE;
+    }
+    .preview-container {
+        position: relative;
+        display: inline-block;
+    }
+    .preview-image, .preview-video {
+        max-width: 300px;
+        max-height: 200px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #E5E7EB;
+    }
+    .remove-preview {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: #EF4444;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .char-counter {
+        font-size: 12px;
+        color: #6B7280;
+    }
+    .char-counter.warning {
+        color: #F59E0B;
+    }
+    .char-counter.error {
+        color: #EF4444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Create New Post</h1>
+            <p class="text-gray-600">Share updates, news, or content with your followers</p>
+        </div>
+        <a href="{% url 'business_dashboard:content' %}" 
+           class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+            <i data-feather="arrow-left" class="h-4 w-4 mr-2"></i>
+            Back to Content
+        </a>
+    </div>
+
+    <!-- Post Creation Form -->
+    <div class="bg-white shadow-sm rounded-lg p-6">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-4 p-4 rounded-md {% if message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200{% else %}bg-green-50 text-green-800 border border-green-200{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form id="postForm" method="post" enctype="multipart/form-data" action="{% url 'business_dashboard:create_post' %}">
+            {% csrf_token %}
+
+            <!-- Business Info -->
+            <div class="flex items-center mb-6 p-4 bg-gray-50 rounded-lg">
+                <div class="w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center mr-4">
+                    {% if business.logo %}
+                        <img src="{{ business.logo.url }}" alt="{{ business.name }}" class="w-12 h-12 rounded-full object-cover">
+                    {% else %}
+                        <i data-feather="briefcase" class="h-6 w-6 text-white"></i>
+                    {% endif %}
+                </div>
+                <div>
+                    <h3 class="font-medium text-gray-900">{{ business.name }}</h3>
+                    <p class="text-sm text-gray-600">Posting as {{ business.name }}</p>
+                </div>
+            </div>
+
+            <!-- Content Input -->
+            <div class="mb-6">
+                <label for="content" class="block text-sm font-medium text-gray-700 mb-2">Post Content *</label>
+                <textarea id="content" 
+                          name="content" 
+                          rows="6" 
+                          required
+                          maxlength="2000"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                          placeholder="What's happening with your business? Share updates, news, promotions, or insights with your followers..."
+                          oninput="updateCharCounter()"></textarea>
+                <div class="flex justify-between items-center mt-2">
+                    <div class="text-xs text-gray-500">
+                        Use #hashtags to reach more people
+                    </div>
+                    <div id="charCounter" class="char-counter">0/2000</div>
+                </div>
+            </div>
+
+            <!-- Media Upload -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-4">Add Media (Optional)</label>
+                
+                <!-- Upload Tabs -->
+                <div class="flex space-x-4 mb-4">
+                    <button type="button" 
+                            class="media-tab active px-4 py-2 text-sm font-medium rounded-md bg-purple-100 text-purple-700"
+                            data-tab="image">
+                        <i data-feather="image" class="h-4 w-4 mr-2"></i>
+                        Image
+                    </button>
+                    <button type="button" 
+                            class="media-tab px-4 py-2 text-sm font-medium rounded-md bg-gray-100 text-gray-600 hover:bg-gray-200"
+                            data-tab="video">
+                        <i data-feather="video" class="h-4 w-4 mr-2"></i>
+                        Video
+                    </button>
+                </div>
+
+                <!-- Image Upload -->
+                <div id="image-upload" class="media-upload-area">
+                    <div class="upload-area rounded-lg p-6 text-center cursor-pointer" onclick="document.getElementById('image').click()">
+                        <div id="imagePreview" class="hidden mb-4">
+                            <div class="preview-container">
+                                <img id="imageFile" class="preview-image mx-auto" alt="Image Preview">
+                                <div class="remove-preview" onclick="removePreview('image', event)">×</div>
+                            </div>
+                        </div>
+                        <div id="imageUploadText">
+                            <i data-feather="image" class="h-12 w-12 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-gray-600 mb-2">Click to upload an image</p>
+                            <p class="text-sm text-gray-500">PNG, JPG up to 10MB</p>
+                        </div>
+                        <input type="file" 
+                               id="image" 
+                               name="image" 
+                               accept="image/*" 
+                               class="hidden"
+                               onchange="previewFile(this, 'image')">
+                    </div>
+                </div>
+
+                <!-- Video Upload -->
+                <div id="video-upload" class="media-upload-area hidden">
+                    <div class="upload-area rounded-lg p-6 text-center cursor-pointer" onclick="document.getElementById('video').click()">
+                        <div id="videoPreview" class="hidden mb-4">
+                            <div class="preview-container">
+                                <video id="videoFile" class="preview-video mx-auto" controls>
+                                    <source src="" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                                <div class="remove-preview" onclick="removePreview('video', event)">×</div>
+                            </div>
+                        </div>
+                        <div id="videoUploadText">
+                            <i data-feather="video" class="h-12 w-12 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-gray-600 mb-2">Click to upload a video</p>
+                            <p class="text-sm text-gray-500">MP4, MOV up to 50MB</p>
+                        </div>
+                        <input type="file" 
+                               id="video" 
+                               name="video" 
+                               accept="video/*" 
+                               class="hidden"
+                               onchange="previewFile(this, 'video')">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post Settings -->
+            <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                <h4 class="font-medium text-gray-900 mb-4">Post Settings</h4>
+                <div class="flex items-center space-x-6">
+                    <label class="flex items-center">
+                        <input type="checkbox" name="allow_comments" checked 
+                               class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                        <span class="ml-2 text-sm text-gray-700">Allow comments</span>
+                    </label>
+                    
+                    <label class="flex items-center">
+                        <input type="checkbox" name="is_featured" 
+                               class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                        <span class="ml-2 text-sm text-gray-700">Feature this post</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="flex justify-end space-x-3">
+                <button type="button" 
+                        onclick="saveDraft()"
+                        class="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors">
+                    <i data-feather="save" class="h-4 w-4 mr-2"></i>
+                    Save as Draft
+                </button>
+                
+                <button type="submit" 
+                        id="submitBtn"
+                        class="px-6 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors">
+                    <i data-feather="send" class="h-4 w-4 mr-2"></i>
+                    Publish Post
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Post Preview -->
+    <div class="bg-white shadow-sm rounded-lg p-6">
+        <h3 class="font-medium text-gray-900 mb-4">Preview</h3>
+        <div id="postPreview" class="border border-gray-200 rounded-lg p-4 bg-gray-50">
+            <div class="flex items-center mb-3">
+                <div class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center mr-3">
+                    {% if business.logo %}
+                        <img src="{{ business.logo.url }}" alt="{{ business.name }}" class="w-10 h-10 rounded-full object-cover">
+                    {% else %}
+                        <i data-feather="briefcase" class="h-5 w-5 text-white"></i>
+                    {% endif %}
+                </div>
+                <div>
+                    <h4 class="font-medium text-gray-900">{{ business.name }}</h4>
+                    <p class="text-xs text-gray-500">Now</p>
+                </div>
+            </div>
+            <div id="previewContent" class="text-gray-800 mb-3">
+                Start typing your post content to see a preview...
+            </div>
+            <div id="previewMedia" class="mb-3"></div>
+            <div class="flex items-center space-x-6 text-sm text-gray-500">
+                <button type="button" class="flex items-center hover:text-purple-600 transition-colors">
+                    <i data-feather="heart" class="h-4 w-4 mr-1"></i>
+                    Like
+                </button>
+                <button type="button" class="flex items-center hover:text-blue-600 transition-colors">
+                    <i data-feather="message-circle" class="h-4 w-4 mr-1"></i>
+                    Comment
+                </button>
+                <button type="button" class="flex items-center hover:text-green-600 transition-colors">
+                    <i data-feather="share" class="h-4 w-4 mr-1"></i>
+                    Share
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        feather.replace();
+        setupMediaTabs();
+        setupDragAndDrop();
+        updateCharCounter();
+        updatePreview();
+        
+        // Real-time preview updates
+        document.getElementById('content').addEventListener('input', updatePreview);
+    });
+
+    function setupMediaTabs() {
+        document.querySelectorAll('.media-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabType = this.dataset.tab;
+                
+                // Update tab states
+                document.querySelectorAll('.media-tab').forEach(t => {
+                    t.classList.remove('active', 'bg-purple-100', 'text-purple-700');
+                    t.classList.add('bg-gray-100', 'text-gray-600');
+                });
+                this.classList.add('active', 'bg-purple-100', 'text-purple-700');
+                this.classList.remove('bg-gray-100', 'text-gray-600');
+                
+                // Show/hide upload areas
+                document.querySelectorAll('.media-upload-area').forEach(area => {
+                    area.classList.add('hidden');
+                });
+                document.getElementById(tabType + '-upload').classList.remove('hidden');
+            });
+        });
+    }
+
+    function setupDragAndDrop() {
+        const uploadAreas = document.querySelectorAll('.upload-area');
+        
+        uploadAreas.forEach(area => {
+            area.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('dragover');
+            });
+            
+            area.addEventListener('dragleave', function() {
+                this.classList.remove('dragover');
+            });
+            
+            area.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const fileInput = this.querySelector('input[type="file"]');
+                    fileInput.files = files;
+                    
+                    const fileType = fileInput.accept.includes('image') ? 'image' : 'video';
+                    previewFile(fileInput, fileType);
+                }
+            });
+        });
+    }
+
+    function previewFile(input, type) {
+        const file = input.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewElement = document.getElementById(type + 'File');
+                const previewContainer = document.getElementById(type + 'Preview');
+                const uploadText = document.getElementById(type + 'UploadText');
+                
+                if (type === 'image') {
+                    previewElement.src = e.target.result;
+                } else if (type === 'video') {
+                    previewElement.src = e.target.result;
+                }
+                
+                previewContainer.classList.remove('hidden');
+                uploadText.classList.add('hidden');
+                
+                updatePreview();
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function removePreview(type, event) {
+        event.stopPropagation();
+        
+        // Clear file input
+        document.getElementById(type).value = '';
+        
+        // Hide preview
+        document.getElementById(type + 'Preview').classList.add('hidden');
+        document.getElementById(type + 'UploadText').classList.remove('hidden');
+        
+        updatePreview();
+    }
+
+    function updateCharCounter() {
+        const content = document.getElementById('content').value;
+        const counter = document.getElementById('charCounter');
+        const length = content.length;
+        
+        counter.textContent = `${length}/2000`;
+        
+        if (length > 1800) {
+            counter.classList.add('error');
+            counter.classList.remove('warning');
+        } else if (length > 1500) {
+            counter.classList.add('warning');
+            counter.classList.remove('error');
+        } else {
+            counter.classList.remove('warning', 'error');
+        }
+    }
+
+    function updatePreview() {
+        const content = document.getElementById('content').value;
+        const previewContent = document.getElementById('previewContent');
+        const previewMedia = document.getElementById('previewMedia');
+        
+        // Update content preview
+        if (content.trim()) {
+            // Convert hashtags to links
+            const contentWithHashtags = content.replace(/#(\w+)/g, '<span class="text-purple-600 font-medium">#$1</span>');
+            previewContent.innerHTML = contentWithHashtags;
+        } else {
+            previewContent.textContent = 'Start typing your post content to see a preview...';
+        }
+        
+        // Update media preview
+        previewMedia.innerHTML = '';
+        
+        const imageFile = document.getElementById('image').files[0];
+        const videoFile = document.getElementById('video').files[0];
+        
+        if (imageFile) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewMedia.innerHTML = `<img src="${e.target.result}" class="max-w-full h-64 object-cover rounded-lg" alt="Post image">`;
+            }
+            reader.readAsDataURL(imageFile);
+        } else if (videoFile) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewMedia.innerHTML = `
+                    <video class="max-w-full h-64 object-cover rounded-lg" controls>
+                        <source src="${e.target.result}" type="${videoFile.type}">
+                    </video>
+                `;
+            }
+            reader.readAsDataURL(videoFile);
+        }
+    }
+
+    function saveDraft() {
+        const formData = new FormData(document.getElementById('postForm'));
+        formData.append('is_draft', 'true');
+        
+        fetch('{% url "business_dashboard:create_post" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Draft saved successfully!');
+            } else {
+                alert('Error saving draft');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error saving draft');
+        });
+    }
+
+    // Form submission
+    document.getElementById('postForm').addEventListener('submit', function(e) {
+        const content = document.getElementById('content').value.trim();
+        
+        if (!content) {
+            e.preventDefault();
+            alert('Please enter some content for your post');
+            document.getElementById('content').focus();
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.innerHTML = '<i data-feather="loader" class="h-4 w-4 mr-2 animate-spin"></i> Publishing...';
+        submitBtn.disabled = true;
+    });
+</script>
+{% endblock %}

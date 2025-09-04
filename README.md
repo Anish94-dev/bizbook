@@ -1,2 +1,3 @@
-# BizBook-ptoject
-our first project
+<<<<<<< HEAD
+
+>>>>>>> 742a9b7 (Initial commit)

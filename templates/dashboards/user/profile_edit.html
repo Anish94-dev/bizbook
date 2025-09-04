@@ -1,0 +1,268 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Edit Profile{% endblock %}
+{% block page_title %}Edit Profile{% endblock %}
+{% block page_description %}Customize your profile and make it uniquely yours{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/profile-edit.css' %}">
+<style>
+    .form-field {
+        transition: all 0.3s ease;
+    }
+    .form-field:focus-within {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(139, 92, 246, 0.15);
+    }
+    .gradient-border {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2px;
+        border-radius: 12px;
+    }
+    .profile-avatar {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .save-button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        transition: all 0.3s ease;
+    }
+    .save-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Header Section -->
+    <div class="text-center mb-8">
+        <div class="relative inline-block">
+            <!-- Profile Picture Preview -->
+            <div class="profile-picture-container relative">
+                {% if user.profile_picture %}
+                    <img id="profile-preview" src="{{ user.profile_picture.url }}" alt="Profile Picture" 
+                         class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg cursor-pointer hover:opacity-80 transition-opacity">
+                {% else %}
+                    <div id="profile-preview" class="w-24 h-24 profile-avatar rounded-full flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity border-4 border-white shadow-lg">
+                        <i data-feather="user" class="h-12 w-12 text-white"></i>
+                    </div>
+                {% endif %}
+                
+                <!-- Upload Button Overlay -->
+                <button type="button" onclick="document.getElementById('profile-picture-input').click()" 
+                        class="absolute inset-0 w-24 h-24 rounded-full bg-black bg-opacity-0 hover:bg-opacity-50 flex items-center justify-center transition-all duration-300 group">
+                    <i data-feather="camera" class="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                </button>
+                
+                <!-- Hidden file input -->
+                <input type="file" id="profile-picture-input" name="profile_picture" accept="image/*" class="hidden">
+            </div>
+        </div>
+        <h1 class="text-3xl font-bold text-gray-900 mb-2 mt-4">Edit Your Profile</h1>
+        <p class="text-lg text-gray-600">Let others know who you are</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-8">
+        {% csrf_token %}
+        
+        <!-- Error Messages -->
+        {% if form.non_field_errors %}
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                <div class="flex items-center">
+                    <i data-feather="alert-circle" class="h-5 w-5 text-red-500 mr-2"></i>
+                    <div class="text-red-700">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Personal Information Section -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="gradient-border">
+                <div class="bg-white rounded-lg">
+                    <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-indigo-600">
+                        <h2 class="text-xl font-semibold text-white flex items-center">
+                            <i data-feather="user" class="h-5 w-5 mr-2"></i>
+                            Personal Information
+                        </h2>
+                    </div>
+                    
+                    <div class="p-6 space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {% for field in form %}
+                                {% if field.name in 'first_name,last_name,bio,phone_number,date_of_birth,location' %}
+                                    <div class="form-field bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-purple-300 {% if field.name == 'bio' %}md:col-span-2{% endif %}">
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                            <i data-feather="{% if field.name == 'first_name' or field.name == 'last_name' %}user{% elif field.name == 'bio' %}edit-3{% elif field.name == 'phone_number' %}phone{% elif field.name == 'date_of_birth' %}calendar{% elif field.name == 'location' %}map-pin{% endif %}" class="h-4 w-4 inline mr-1"></i>
+                                            {{ field.label }}
+                                            {% if field.field.required %}<span class="text-purple-500">*</span>{% endif %}
+                                        </label>
+                                        <div class="mt-1">
+                                            {% if field.name == 'bio' %}
+                                                <textarea class="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none" 
+                                                         rows="4" name="{{ field.name }}" placeholder="Tell us about yourself...">{{ field.value|default:'' }}</textarea>
+                                            {% elif field.name == 'date_of_birth' %}
+                                                <div class="relative">
+                                                    <input type="date" name="{{ field.name }}" value="{{ field.value|date:'Y-m-d'|default:'' }}" 
+                                                           class="w-full px-3 py-3 pl-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                        <i data-feather="calendar" class="h-4 w-4 text-gray-400"></i>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                {{ field }}
+                                            {% endif %}
+                                        </div>
+                                        {% if field.help_text %}
+                                            <p class="mt-2 text-xs text-gray-500 flex items-center">
+                                                <i data-feather="info" class="h-3 w-3 mr-1"></i>
+                                                {{ field.help_text }}
+                                            </p>
+                                        {% endif %}
+                                        {% for error in field.errors %}
+                                            <p class="mt-2 text-xs text-red-600 flex items-center">
+                                                <i data-feather="alert-triangle" class="h-3 w-3 mr-1"></i>
+                                                {{ error }}
+                                            </p>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Website & Social Links Section -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="gradient-border">
+                <div class="bg-white rounded-lg">
+                    <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-purple-600">
+                        <h2 class="text-xl font-semibold text-white flex items-center">
+                            <i data-feather="link" class="h-5 w-5 mr-2"></i>
+                            Online Presence
+                        </h2>
+                    </div>
+                    
+                    <div class="p-6 space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {% for field in form %}
+                                {% if field.name in 'website,facebook,twitter,instagram,linkedin' %}
+                                    <div class="form-field bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-indigo-300">
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                            <i data-feather="{% if field.name == 'website' %}globe{% elif field.name == 'facebook' %}facebook{% elif field.name == 'twitter' %}twitter{% elif field.name == 'instagram' %}instagram{% elif field.name == 'linkedin' %}linkedin{% endif %}" class="h-4 w-4 inline mr-1"></i>
+                                            {{ field.label }}
+                                        </label>
+                                        <div class="mt-1 relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                <i data-feather="{% if field.name == 'website' %}globe{% elif field.name == 'facebook' %}facebook{% elif field.name == 'twitter' %}twitter{% elif field.name == 'instagram' %}instagram{% elif field.name == 'linkedin' %}linkedin{% endif %}" class="h-4 w-4 text-gray-400"></i>
+                                            </div>
+                                            {{ field }}
+                                        </div>
+                                        {% if field.help_text %}
+                                            <p class="mt-2 text-xs text-gray-500">{{ field.help_text }}</p>
+                                        {% endif %}
+                                        {% for error in field.errors %}
+                                            <p class="mt-2 text-xs text-red-600">{{ error }}</p>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6 pt-6">
+            <button type="submit" class="save-button w-full sm:w-auto px-8 py-4 text-white font-semibold rounded-xl shadow-lg flex items-center justify-center space-x-2">
+                <i data-feather="save" class="h-5 w-5"></i>
+                <span>Save Changes</span>
+            </button>
+            
+            <a href="{% url 'dashboard:dashboard' %}" class="w-full sm:w-auto px-8 py-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all duration-300 hover:shadow-xl">
+                <i data-feather="x" class="h-5 w-5"></i>
+                <span>Cancel</span>
+            </a>
+        </div>
+
+        <!-- Tips Section -->
+        <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl p-6 border border-purple-200">
+            <h3 class="text-lg font-semibold text-purple-900 mb-3 flex items-center">
+                <i data-feather="lightbulb" class="h-5 w-5 mr-2"></i>
+                Profile Tips
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-purple-700">
+                <div class="flex items-start space-x-2">
+                    <i data-feather="check-circle" class="h-4 w-4 mt-0.5 text-purple-500"></i>
+                    <span>Add a compelling bio to tell your story</span>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <i data-feather="check-circle" class="h-4 w-4 mt-0.5 text-purple-500"></i>
+                    <span>Include your location to connect locally</span>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <i data-feather="check-circle" class="h-4 w-4 mt-0.5 text-purple-500"></i>
+                    <span>Link your social media for better networking</span>
+                </div>
+                <div class="flex items-start space-x-2">
+                    <i data-feather="check-circle" class="h-4 w-4 mt-0.5 text-purple-500"></i>
+                    <span>Keep your information up to date</span>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Initialize Feather Icons
+    feather.replace();
+    
+    // Profile picture preview functionality
+    document.getElementById('profile-picture-input').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('profile-preview');
+                if (preview.tagName === 'IMG') {
+                    preview.src = e.target.result;
+                } else {
+                    // Replace the div with an img element
+                    const img = document.createElement('img');
+                    img.id = 'profile-preview';
+                    img.src = e.target.result;
+                    img.alt = 'Profile Picture';
+                    img.className = 'w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg cursor-pointer hover:opacity-80 transition-opacity';
+                    preview.parentNode.replaceChild(img, preview);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Add smooth animations
+    document.addEventListener('DOMContentLoaded', function() {
+        const formFields = document.querySelectorAll('.form-field');
+        formFields.forEach((field, index) => {
+            field.style.animationDelay = `${index * 0.1}s`;
+            field.classList.add('animate-fade-in-up');
+        });
+        
+        // Initialize date picker for better browser support
+        const dateInput = document.querySelector('input[type="date"]');
+        if (dateInput) {
+            dateInput.addEventListener('focus', function() {
+                this.showPicker && this.showPicker();
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Feed - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .post-card {
+        transition: all 0.3s ease;
+    }
+    .post-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .sidebar {
+        height: calc(100vh - 80px);
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Main Feed -->
+            <div class="lg:col-span-3 space-y-6">
+                <!-- Post Creation Card -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center space-x-3">
+                        {% if user.profile.profile_picture %}
+                            <img class="h-12 w-12 rounded-full object-cover" src="{{ user.profile.profile_picture.url }}" alt="Your avatar">
+                        {% else %}
+                            <div class="h-12 w-12 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center">
+                                <span class="text-white font-semibold text-sm">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
+                            </div>
+                        {% endif %}
+                        <button class="flex-1 text-left px-4 py-3 bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200 transition duration-200">
+                            What's on your mind, {{ user.first_name }}?
+                        </button>
+                    </div>
+                    <div class="mt-4 flex justify-between items-center">
+                        <div class="flex space-x-4">
+                            <button class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition duration-200">
+                                <i data-feather="image" class="h-5 w-5"></i>
+                                <span class="text-sm font-medium">Photo</span>
+                            </button>
+                            <button class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition duration-200">
+                                <i data-feather="video" class="h-5 w-5"></i>
+                                <span class="text-sm font-medium">Video</span>
+                            </button>
+                            <button class="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition duration-200">
+                                <i data-feather="briefcase" class="h-5 w-5"></i>
+                                <span class="text-sm font-medium">Business</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Posts -->
+                {% for post in posts %}
+                <div class="post-card bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                    <!-- Post Header -->
+                    <div class="p-6 pb-0">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                {% if post.author.profile.profile_picture %}
+                                    <img class="h-12 w-12 rounded-full object-cover" src="{{ post.author.profile.profile_picture.url }}" alt="{{ post.author.full_name }}">
+                                {% else %}
+                                    <div class="h-12 w-12 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center">
+                                        <span class="text-white font-semibold text-sm">{{ post.author.first_name.0 }}{{ post.author.last_name.0 }}</span>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <a href="{% url 'accounts:profile' post.author.username %}" class="font-semibold text-gray-900 hover:text-purple-600">
+                                        {{ post.author.full_name }}
+                                    </a>
+                                    <p class="text-sm text-gray-500">{{ post.created_at|timesince }} ago</p>
+                                </div>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-600">
+                                <i data-feather="more-horizontal" class="h-5 w-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Post Content -->
+                    <div class="p-6 py-4">
+                        <p class="text-gray-800 leading-relaxed">{{ post.content }}</p>
+                        
+                        {% if post.hashtags.all %}
+                        <div class="mt-3">
+                            {% for hashtag in post.hashtags.all %}
+                                <a href="#" class="inline-block text-purple-600 hover:text-purple-700 mr-2">#{{ hashtag.name }}</a>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Post Media -->
+                    {% if post.media_files.all %}
+                    <div class="grid grid-cols-1 {% if post.media_files.all|length > 1 %}sm:grid-cols-2{% endif %} gap-1">
+                        {% for media in post.media_files.all %}
+                            {% if media.media_type == 'image' %}
+                            <img class="w-full h-64 object-cover" src="{{ media.file.url }}" alt="Post image">
+                            {% elif media.media_type == 'video' %}
+                            <video class="w-full h-64 object-cover" controls>
+                                <source src="{{ media.file.url }}" type="video/mp4">
+                            </video>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Post Actions -->
+                    <div class="px-6 py-4">
+                        <div class="flex items-center justify-between text-gray-500">
+                            <div class="flex items-center space-x-6">
+                                <button class="like-btn flex items-center space-x-2 hover:text-red-500 transition duration-200" data-post-id="{{ post.id }}">
+                                    <i data-feather="heart" class="h-5 w-5"></i>
+                                    <span class="text-sm like-count">{{ post.likes.count }}</span>
+                                </button>
+                                <button class="flex items-center space-x-2 hover:text-blue-500 transition duration-200">
+                                    <i data-feather="message-circle" class="h-5 w-5"></i>
+                                    <span class="text-sm">{{ post.comments.count }}</span>
+                                </button>
+                                <button class="flex items-center space-x-2 hover:text-green-500 transition duration-200">
+                                    <i data-feather="share" class="h-5 w-5"></i>
+                                    <span class="text-sm">Share</span>
+                                </button>
+                            </div>
+                            <button class="hover:text-yellow-500 transition duration-200">
+                                <i data-feather="bookmark" class="h-5 w-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
+                    <i data-feather="users" class="h-16 w-16 text-gray-400 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">No posts yet</h3>
+                    <p class="text-gray-600 mb-6">Follow some users or businesses to see their posts here.</p>
+                    <a href="{% url 'accounts:discover' %}" class="btn btn-primary">
+                        Discover People & Businesses
+                    </a>
+                </div>
+                {% endfor %}
+
+                <!-- Load More -->
+                {% if posts.has_next %}
+                <div class="text-center">
+                    <a href="?page={{ posts.next_page_number }}" class="btn btn-outline">
+                        Load More Posts
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Right Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="sidebar space-y-6">
+                    <!-- Trending Hashtags -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Trending Topics</h3>
+                        <div class="space-y-3">
+                            {% for hashtag in trending_hashtags %}
+                            <a href="#" class="block group">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-purple-600 group-hover:text-purple-700">#{{ hashtag.name }}</span>
+                                    <span class="text-xs text-gray-500">{{ hashtag.usage_count }} posts</span>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Suggested Businesses -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Suggested Businesses</h3>
+                        <div class="space-y-4">
+                            {% for business in suggested_businesses %}
+                            <div class="flex items-center space-x-3">
+                                {% if business.logo %}
+                                    <img class="h-10 w-10 rounded-lg object-cover" src="{{ business.logo.url }}" alt="{{ business.name }}">
+                                {% else %}
+                                    <div class="h-10 w-10 rounded-lg bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center">
+                                        <span class="text-white font-semibold text-xs">{{ business.name.0 }}</span>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">{{ business.name }}</p>
+                                    <p class="text-xs text-gray-500 truncate">{{ business.category.name }}</p>
+                                </div>
+                                <button class="text-xs bg-purple-600 text-white px-3 py-1 rounded-full hover:bg-purple-700 transition duration-200">
+                                    Follow
+                                </button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Your Activity</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Posts</span>
+                                <span class="font-semibold">{{ user.posts.count }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Following</span>
+                                <span class="font-semibold">{{ user.following.count }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Followers</span>
+                                <span class="font-semibold">{{ user.followers.count }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize Feather icons
+    feather.replace();
+    
+    // Like functionality
+    document.querySelectorAll('.like-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const postId = this.dataset.postId;
+            
+            try {
+                const response = await fetch('{% url "accounts:api_like_content" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({
+                        content_type: 'post',
+                        content_id: postId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Update like count
+                    this.querySelector('.like-count').textContent = data.count;
+                    
+                    // Toggle heart icon
+                    const heart = this.querySelector('i');
+                    if (data.liked) {
+                        heart.classList.add('text-red-500', 'fill-current');
+                    } else {
+                        heart.classList.remove('text-red-500', 'fill-current');
+                    }
+                }
+            } catch (error) {
+                console.error('Error liking post:', error);
+            }
+        });
+    });
+</script>
+{% endblock %}

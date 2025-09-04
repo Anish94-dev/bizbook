@@ -1,0 +1,26 @@
+# NOTE: Downgraded to 5.0.6 to maintain compatibility with django-celery-beat==2.6.0 (<5.1 constraint)
+Django==5.0.6
+djangorestframework==3.15.2
+django-cors-headers==4.4.0
+Pillow==10.4.0
+python-decouple==3.8
+django-extensions==3.2.3
+# Switched to psycopg v3 binary (psycopg-binary) for Python 3.13 compatibility
+psycopg[binary]==3.2.9
+redis==5.0.8
+django-redis==5.4.0
+celery==5.4.0
+django-celery-beat==2.6.0
+channels==4.1.0
+channels-redis==4.2.0
+PyJWT==2.9.0
+djangorestframework-simplejwt==5.3.0
+django-filter==24.3
+django-storages==1.14.4
+boto3==1.35.19
+django-tinymce==4.1.0
+Whoosh==2.7.4
+django-haystack==3.3.0
+gunicorn==23.0.0
+whitenoise==6.7.0
+django-debug-toolbar==4.4.6

@@ -1,0 +1,391 @@
+{% extends 'dashboards/base_dashboard.html' %}
+{% load static %}
+
+{% block title %}Business Analytics{% endblock %}
+{% block dashboard_title %}Business Analytics{% endblock %}
+{% block dashboard_subtitle %}{{ current_business.name }} - Performance Insights{% endblock %}
+
+{% block content %}
+<div class="space-y-8" 
+     data-analytics-config="true"
+     data-has-views-data="{% if daily_views %}true{% else %}false{% endif %}"
+     data-has-engagement-data="{% if engagement_data %}true{% else %}false{% endif %}"
+     data-business-id="{{ current_business.id }}"
+     data-period="{{ period }}"
+     data-export-url="{% url 'business_dashboard:export_analytics' 0 %}">
+    
+    <!-- Time Period Filter -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h3 class="text-lg font-medium text-gray-900">Analytics Overview</h3>
+            <div class="flex items-center space-x-4">
+                <select id="time-period" class="border-gray-300 rounded-lg text-sm" onchange="updatePeriod(this.value)">
+                    <option value="7" {% if period == 7 %}selected{% endif %}>Last 7 days</option>
+                    <option value="30" {% if period == 30 %}selected{% endif %}>Last 30 days</option>
+                    <option value="90" {% if period == 90 %}selected{% endif %}>Last 90 days</option>
+                </select>
+                <button onclick="exportData()" class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    <i data-feather="download" class="h-4 w-4 mr-2"></i>
+                    Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Total Views</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ analytics.total_views|default:0 }}</p>
+                    {% if analytics.views_change %}
+                    <p class="text-sm {% if analytics.views_change >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                        <i data-feather="{% if analytics.views_change >= 0 %}trending-up{% else %}trending-down{% endif %}" class="h-4 w-4 inline mr-1"></i>
+                        {{ analytics.views_change|floatformat:1 }}%
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i data-feather="eye" class="h-6 w-6 text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Engagement Rate</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ analytics.engagement_rate|default:0|floatformat:1 }}%</p>
+                    {% if analytics.engagement_change %}
+                    <p class="text-sm {% if analytics.engagement_change >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                        <i data-feather="{% if analytics.engagement_change >= 0 %}trending-up{% else %}trending-down{% endif %}" class="h-4 w-4 inline mr-1"></i>
+                        {{ analytics.engagement_change|floatformat:1 }}%
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i data-feather="activity" class="h-6 w-6 text-green-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">New Followers</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ analytics.new_followers|default:0 }}</p>
+                    {% if analytics.followers_change %}
+                    <p class="text-sm {% if analytics.followers_change >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                        <i data-feather="{% if analytics.followers_change >= 0 %}trending-up{% else %}trending-down{% endif %}" class="h-4 w-4 inline mr-1"></i>
+                        {{ analytics.followers_change|floatformat:1 }}%
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i data-feather="user-plus" class="h-6 w-6 text-purple-600"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Average Rating</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ analytics.avg_rating|default:0|floatformat:1 }}</p>
+                    <div class="flex items-center mt-1">
+                        {% for i in "12345" %}
+                            <i data-feather="star" class="h-4 w-4 {% if forloop.counter <= analytics.avg_rating %}text-yellow-400 fill-current{% else %}text-gray-300{% endif %}"></i>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                    <i data-feather="star" class="h-6 w-6 text-yellow-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Views Chart -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Views Over Time</h3>
+            {% if daily_views %}
+            <div class="h-64">
+                <canvas id="viewsChart"></canvas>
+            </div>
+            {% else %}
+            <div class="h-64 flex items-center justify-center text-gray-400">
+                <div class="text-center">
+                    <i data-feather="bar-chart" class="h-16 w-16 mx-auto mb-4"></i>
+                    <p>No view data available</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Engagement Chart -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Engagement Breakdown</h3>
+            {% if engagement_data %}
+            <div class="h-64">
+                <canvas id="engagementChart"></canvas>
+            </div>
+            {% else %}
+            <div class="h-64 flex items-center justify-center text-gray-400">
+                <div class="text-center">
+                    <i data-feather="pie-chart" class="h-16 w-16 mx-auto mb-4"></i>
+                    <p>No engagement data available</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Top Content -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Top Performing Content</h3>
+        </div>
+        <div class="p-6">
+            {% if top_posts %}
+                <div class="overflow-hidden">
+                    <table class="min-w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Content</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Views</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Likes</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Comments</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Engagement</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            {% for post in top_posts %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center">
+                                        {% if post.images %}
+                                            <img class="h-10 w-10 rounded-lg object-cover mr-3" src="{{ post.images.first.image.url }}" alt="">
+                                        {% else %}
+                                            <div class="h-10 w-10 bg-gray-200 rounded-lg mr-3 flex items-center justify-center">
+                                                <i data-feather="file-text" class="h-5 w-5 text-gray-400"></i>
+                                            </div>
+                                        {% endif %}
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-medium text-gray-900 truncate">{{ post.content|truncatewords:8 }}</p>
+                                            <p class="text-xs text-gray-500">{{ post.created_at|date:"M d, Y" }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-900">{{ post.views_count|default:0 }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-900">{{ post.likes.count }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-900">{{ post.comments.count }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    {% with engagement=post.engagement_rate %}
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        {% if engagement >= 5.0 %}bg-green-100 text-green-800
+                                        {% elif engagement >= 2.0 %}bg-yellow-100 text-yellow-800
+                                        {% else %}bg-red-100 text-red-800{% endif %}">
+                                        {{ engagement|floatformat:1 }}%
+                                    </span>
+                                    {% endwith %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-12">
+                    <i data-feather="bar-chart-2" class="h-16 w-16 text-gray-300 mx-auto mb-4"></i>
+                    <p class="text-gray-500">No posts found</p>
+                    <p class="text-sm text-gray-400 mt-1">Create some content to see analytics</p>
+                    <a href="{% url 'content:create' %}" class="inline-flex items-center mt-4 px-4 py-2 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700">
+                        <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                        Create Post
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Demographic Insights -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Follower Demographics -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Follower Demographics</h3>
+            {% if follower_demographics %}
+                <div class="space-y-4">
+                    {% for demo in follower_demographics %}
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-3 h-3 rounded-full mr-3 bg-blue-500"></div>
+                            <span class="text-sm text-gray-700">{{ demo.label }}</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <span class="text-sm font-medium text-gray-900">{{ demo.count }}</span>
+                            <div class="w-24 bg-gray-200 rounded-full h-2">
+                                <div class="h-2 rounded-full bg-blue-500" data-width="{{ demo.percentage }}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-8 text-gray-400">
+                    <i data-feather="users" class="h-12 w-12 mx-auto mb-2"></i>
+                    <p>No demographic data available</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Revenue Overview (if applicable) -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Ad Campaign Performance</h3>
+            {% if ad_performance %}
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="text-center p-4 bg-blue-50 rounded-lg">
+                            <div class="text-2xl font-bold text-blue-600">${{ ad_performance.total_spent|default:0|floatformat:2 }}</div>
+                            <div class="text-sm text-gray-600">Total Spent</div>
+                        </div>
+                        <div class="text-center p-4 bg-green-50 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600">{{ ad_performance.total_clicks|default:0 }}</div>
+                            <div class="text-sm text-gray-600">Total Clicks</div>
+                        </div>
+                    </div>
+                    
+                    <div class="pt-4 border-t border-gray-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm text-gray-600">Click-through Rate</span>
+                            <span class="text-sm font-medium">{{ ad_performance.ctr|default:0|floatformat:2 }}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-gradient-to-r from-green-500 to-blue-500 h-2 rounded-full metric-gradient" data-width="{{ ad_performance.ctr|default:0 }}"></div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-8 text-gray-400">
+                    <i data-feather="target" class="h-12 w-12 mx-auto mb-2"></i>
+                    <p>No ad campaigns yet</p>
+                    <a href="{% url 'business_dashboard:ads_create' %}?business={{ current_business.id }}" class="inline-flex items-center mt-3 px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700">
+                        <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                        Create Campaign
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Content Performance Table -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-medium text-gray-900">Recent Posts Performance</h3>
+                <div class="flex items-center space-x-2">
+                    <button class="text-sm text-gray-500 hover:text-gray-700" onclick="sortTable('date')">Date</button>
+                    <span class="text-gray-300">|</span>
+                    <button class="text-sm text-gray-500 hover:text-gray-700" onclick="sortTable('views')">Views</button>
+                    <span class="text-gray-300">|</span>
+                    <button class="text-sm text-gray-500 hover:text-gray-700" onclick="sortTable('engagement')">Engagement</button>
+                </div>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            {% if recent_posts_performance %}
+                <table class="min-w-full divide-y divide-gray-200" id="performanceTable">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Post</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Published</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Views</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Likes</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Comments</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Engagement Rate</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for post in recent_posts_performance %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    {% if post.images %}
+                                        <img class="h-10 w-10 rounded-lg object-cover mr-3" src="{{ post.images.first.image.url }}" alt="">
+                                    {% else %}
+                                        <div class="h-10 w-10 bg-gray-200 rounded-lg mr-3 flex items-center justify-center">
+                                            <i data-feather="file-text" class="h-5 w-5 text-gray-400"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-sm font-medium text-gray-900 truncate">{{ post.content|truncatewords:10 }}</p>
+                                        <p class="text-xs text-gray-500">{{ post.content_type|title }}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">{{ post.created_at|date:"M d, Y" }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-900">{{ post.views_count|default:0 }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-900">{{ post.likes.count }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-900">{{ post.comments.count }}</td>
+                            <td class="px-6 py-4 text-sm">
+                                {% with engagement=post.engagement_rate %}
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                    {% if engagement >= 5.0 %}bg-green-100 text-green-800
+                                    {% elif engagement >= 2.0 %}bg-yellow-100 text-yellow-800
+                                    {% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ engagement|floatformat:1 }}%
+                                </span>
+                                {% endwith %}
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                <div class="flex items-center space-x-2">
+                                    <a href="{% url 'content:detail' post.id %}" class="text-blue-600 hover:text-blue-700">View</a>
+                                    <span class="text-gray-300">|</span>
+                                    <a href="{% url 'content:edit' post.id %}" class="text-green-600 hover:text-green-700">Edit</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                
+                <!-- Pagination -->
+                {% if is_paginated %}
+                <div class="mt-6 flex items-center justify-between border-t border-gray-200 pt-6">
+                    <div class="flex-1 flex justify-between sm:hidden">
+                        {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}&period={{ period }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">Previous</a>
+                        {% endif %}
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}&period={{ period }}" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50">Next</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-12">
+                    <i data-feather="trending-up" class="h-16 w-16 text-gray-300 mx-auto mb-4"></i>
+                    <p class="text-gray-500">No content performance data available</p>
+                    <p class="text-sm text-gray-400 mt-1">Create and publish posts to see performance metrics</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/business_analytics.js' %}"></script>
+{% endblock %}
