@@ -1,0 +1,1762 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Feed - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .post-card {
+        transition: all 0.3s ease;
+        border: 1px solid #e5e7eb;
+    }
+    .post-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .reel-container {
+        max-height: 600px;
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+        /* Default margins for all orientations */
+        margin: 1rem;
+    }
+    
+    /* Portrait videos (9:16 ratio like TikTok) */
+    .reel-container.portrait {
+        aspect-ratio: 9/16;
+        max-width: 400px;
+        margin: 1rem auto; /* Center horizontally */
+    }
+    
+    /* Landscape videos (16:9 ratio like YouTube) */
+    .reel-container.landscape {
+        aspect-ratio: 16/9;
+        width: calc(100% - 2rem); /* Account for margins */
+        max-width: calc(100% - 2rem);
+        margin: 1rem auto; /* Center it and add vertical margin */
+        /* Ensure it stays within parent container */
+        box-sizing: border-box;
+    }
+    
+    /* Square videos (1:1 ratio) */
+    .reel-container.square {
+        aspect-ratio: 1/1;
+        max-width: 400px;
+        margin: 1rem auto; /* Center horizontally */
+    }
+    .story-ring {
+        background: linear-gradient(45deg, #f093fb 0%, #f5576c 50%, #4facfe 100%);
+        padding: 3px;
+        border-radius: 50%;
+    }
+    .engagement-btn {
+        transition: all 0.2s ease;
+    }
+    .engagement-btn:hover {
+        transform: scale(1.1);
+    }
+    
+    /* Reel video styles */
+    .reel-video {
+        cursor: pointer;
+        transition: opacity 0.3s ease;
+    }
+    
+    .reel-video:hover {
+        opacity: 0.95;
+    }
+    
+        /* Enhanced video controls behavior - NO DARK OVERLAYS */
+        .reel-video {
+            cursor: pointer;
+        }
+        
+        .reel-video::-webkit-media-controls {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        
+        .reel-video::-webkit-media-controls-panel {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            background: rgba(255, 255, 255, 0.1) !important; /* Light overlay instead of dark */
+        }
+        
+        /* Force show controls when hovering anywhere on video container */
+        .video-container:hover .reel-video::-webkit-media-controls,
+        .reel-video.force-show-controls::-webkit-media-controls {
+            opacity: 1 !important;
+            transition-delay: 0s !important;
+        }
+        
+        .video-container:hover .reel-video::-webkit-media-controls-panel,
+        .reel-video.force-show-controls::-webkit-media-controls-panel {
+            opacity: 1 !important;
+            transition-delay: 0s !important;
+            background: rgba(255, 255, 255, 0.1) !important; /* Keep light background */
+        }
+        
+        /* Ensure controls stay visible when hovering directly over them - NO DARK */
+        .reel-video::-webkit-media-controls:hover,
+        .reel-video::-webkit-media-controls-panel:hover {
+            opacity: 1 !important;
+            background: rgba(255, 255, 255, 0.1) !important; /* Light background */
+        }        /* Video container setup for full coverage */
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Clean video container without filters - prevent scroll/hover darkening */
+        .video-container .reel-video {
+            width: 100%;
+            height: 100%;
+            background: transparent !important;
+            opacity: 1 !important;
+        }
+        
+        /* Prevent darkening during scroll or hover states */
+        .video-container:hover .reel-video,
+        .video-container:active .reel-video,
+        .video-container:focus .reel-video,
+        .video-container:focus-within .reel-video {
+            background: transparent !important;
+            opacity: 1 !important;
+        }
+        
+        /* Ensure no dark overlays during any interaction */
+        .reel-video:hover,
+        .reel-video:active,
+        .reel-video:focus,
+        .reel-video:focus-within {
+            background: transparent !important;
+            opacity: 1 !important;
+        }
+        
+        /* Clean video display without filters - prevent dark flash AND blur */
+        .reel-video {
+            opacity: 1 !important;
+            background-color: transparent !important;
+            filter: none !important; /* No filters including blur */
+        }
+        
+        /* Ensure videos are visible during loading states - NO BLUR */
+        .reel-video:not([src]),
+        .reel-video[preload],
+        .reel-video:loading {
+            opacity: 1 !important;
+            background: transparent !important;
+            filter: none !important; /* No blur filters */
+        }
+        
+        /* Ensure natural video rendering at all times - CRISP AND CLEAR */
+        video.reel-video,
+        .video-container video,
+        .reel-video-container video,
+        video[data-reel-id] {
+            opacity: 1 !important;
+            background: transparent !important;
+            filter: none !important; /* Remove any blur */
+            backdrop-filter: none !important; /* Remove backdrop blur */
+        }
+        
+        /* Clean container videos - no dark states or blur */
+        .video-container .reel-video,
+        .reel-video-container .reel-video {
+            opacity: 1 !important;
+            background-color: transparent !important;
+            filter: none !important; /* Crystal clear */
+            backdrop-filter: none !important;
+        }
+        
+        /* Natural videos without filters - all states SHARP */
+        .reel-video[autoplay],
+        .reel-video[controls],
+        .reel-video:loading,
+        .reel-video:not([src]),
+        .reel-video:hover,
+        .reel-video:active,
+        .reel-video:focus {
+            opacity: 1 !important;
+            background: transparent !important;
+            filter: none !important; /* No blur ever */
+            backdrop-filter: none !important;
+        }
+        
+        /* Ensure parent containers don't darken videos */
+        .reel-video-container,
+        .portrait, .landscape, .square {
+            background: #000 !important; /* Keep black for letterboxing but don't affect video */
+        }
+        
+        .reel-video-container .reel-video {
+            background: transparent !important;
+            opacity: 1 !important;
+        }
+    .liked {
+        color: #ef4444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <div class="max-w-6xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            <!-- Left Sidebar - Stories & Quick Actions -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-20">
+                    <!-- Stories Section -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <h3 class="font-semibold text-gray-900 mb-4">Stories</h3>
+                        <div class="grid grid-cols-3 gap-3">
+                            <!-- Add Your Story -->
+                            <div class="text-center">
+                                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-2 cursor-pointer hover:bg-gray-200 transition-colors">
+                                    <i data-feather="plus" class="h-6 w-6 text-gray-600"></i>
+                                </div>
+                                <span class="text-xs text-gray-600">Add Story</span>
+                            </div>
+                            
+                            <!-- Sample Stories -->
+                            {% for story in stories %}
+                            <div class="text-center">
+                                <div class="story-ring rounded-full">
+                                    <img src="{{ story.thumbnail|default:'/static/images/default-avatar.jpg' }}" 
+                                         alt="{{ story.business.name }}" 
+                                         class="w-16 h-16 rounded-full object-cover">
+                                </div>
+                                <span class="text-xs text-gray-600 block mt-1 truncate">{{ story.business.name|truncatechars:8 }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="bg-white rounded-xl shadow-sm p-4">
+                        <h3 class="font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                        <div class="space-y-3">
+                            <a href="#" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors" onclick="createPost()">
+                                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                                    <i data-feather="edit-3" class="h-5 w-5 text-indigo-600"></i>
+                                </div>
+                                <span class="text-gray-700 font-medium">Create Post</span>
+                            </a>
+                            
+                            <a href="#" onclick="openReelModal(); return false;" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                                <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center">
+                                    <i data-feather="video" class="h-5 w-5 text-pink-600"></i>
+                                </div>
+                                <span class="text-gray-700 font-medium">Create Reel</span>
+                            </a>
+                            
+                            {% if user.user_type == 'business' %}
+                            <a href="/business/dashboard/" class="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i data-feather="briefcase" class="h-5 w-5 text-green-600"></i>
+                                </div>
+                                <span class="text-gray-700 font-medium">Business Dashboard</span>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Feed -->
+            <div class="lg:col-span-2">
+                <!-- Create Post Widget -->
+                <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                    <div class="flex items-center space-x-3">
+                        {% if user.profile_picture %}
+                            <img src="{{ user.profile_picture.url }}" alt="{{ user.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                        {% else %}
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center justify-center">
+                                <span class="text-white font-medium">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
+                            </div>
+                        {% endif %}
+                        <input type="text" placeholder="What's on your mind, {{ user.first_name }}?" 
+                               class="flex-1 bg-gray-100 rounded-full px-4 py-2 cursor-pointer hover:bg-gray-200 transition-colors"
+                               onclick="openCreatePostModal()" readonly>
+                    </div>
+                    <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                        <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors" onclick="createPost()">
+                            <i data-feather="image" class="h-5 w-5 text-green-600"></i>
+                            <span class="text-gray-700 font-medium">Photo</span>
+                        </button>
+                        <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors" onclick="openReelModal(); return false;">
+                            <i data-feather="video" class="h-5 w-5 text-red-600"></i>
+                            <span class="text-gray-700 font-medium">Reel</span>
+                        </button>
+                        <button class="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <i data-feather="calendar" class="h-5 w-5 text-blue-600"></i>
+                            <span class="text-gray-700 font-medium">Event</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Feed Content -->
+                <div class="space-y-6" id="feed-container">
+                    {% for item in feed_items %}
+                        {% if item.type == 'post' %}
+                            <!-- Post Card -->
+                            <div class="bg-white rounded-xl shadow-sm post-card" data-item-id="{{ item.id }}" data-item-type="post">
+                                <!-- Post Header -->
+                                <div class="p-4 border-b border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-3">
+                                            {% if item.author.profile_picture %}
+                                                <img src="{{ item.author.profile_picture.url }}" alt="{{ item.author.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                                            {% else %}
+                                                <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                                                    <span class="text-white font-medium">{{ item.author.first_name.0 }}{{ item.author.last_name.0 }}</span>
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <h4 class="font-semibold text-gray-900">{{ item.author.get_full_name }}</h4>
+                                                {% if item.business %}
+                                                    <p class="text-sm text-blue-600">{{ item.business.name }}</p>
+                                                {% endif %}
+                                                <p class="text-xs text-gray-500">{{ item.created_at|timesince }} ago</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Post Options Dropdown -->
+                                        <div class="relative">
+                                            <button class="p-2 hover:bg-gray-100 rounded-full transition-colors" 
+                                                    onclick="togglePostOptions('post-{{ item.id }}')">
+                                                <i data-feather="more-horizontal" class="h-5 w-5 text-gray-600"></i>
+                                            </button>
+                                            
+                                            <!-- Dropdown Menu -->
+                                            <div id="post-options-post-{{ item.id }}" 
+                                                 class="absolute right-0 top-12 bg-white rounded-lg shadow-lg border border-gray-200 py-2 min-w-48 z-50 hidden">
+                                                <!-- Only show edit/delete for post owner -->
+                                                {% if item.author == request.user %}
+                                                    <button onclick="editPost('{{ item.id }}', 'post')" 
+                                                            class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+                                                        <i data-feather="edit-2" class="h-4 w-4 mr-3 text-gray-500"></i>
+                                                        Edit Post
+                                                    </button>
+                                                    <button onclick="deletePost('{{ item.id }}', 'post')" 
+                                                            class="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center">
+                                                        <i data-feather="trash-2" class="h-4 w-4 mr-3 text-red-500"></i>
+                                                        Delete Post
+                                                    </button>
+                                                    <hr class="my-1 border-gray-200">
+                                                {% endif %}
+                                                
+                                                <!-- Common options for all users -->
+                                                <button onclick="sharePost('{{ item.id }}', 'post')" 
+                                                        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+                                                    <i data-feather="share" class="h-4 w-4 mr-3 text-gray-500"></i>
+                                                    Share Post
+                                                </button>
+                                                <button onclick="reportPost('{{ item.id }}', 'post')" 
+                                                        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+                                                    <i data-feather="flag" class="h-4 w-4 mr-3 text-gray-500"></i>
+                                                    Report Post
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Post Content -->
+                                <div class="p-4">
+                                    {% if item.content %}
+                                        <p class="text-gray-700 mb-4">{{ item.content|linebreaks }}</p>
+                                    {% endif %}
+                                    
+                                    <!-- Hashtags -->
+                                    {% if item.hashtags.all %}
+                                        <div class="mb-4">
+                                            {% for hashtag in item.hashtags.all %}
+                                                <span class="inline-block bg-blue-100 text-blue-800 text-sm px-2 py-1 rounded-full mr-2 mb-1">#{{ hashtag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Post Images/Media -->
+                                {% if item.media_files.all %}
+                                    <div class="relative">
+                                        {% for media in item.media_files.all|slice:":1" %}
+                                            {% if media.media_type == 'image' %}
+                                                <img src="{{ media.file.url }}" alt="{{ media.alt_text|default:item.content|truncatechars:50 }}" class="w-full max-h-80 object-cover">
+                                            {% elif media.media_type == 'video' %}
+                                                <video controls class="w-full max-h-80">
+                                                    <source src="{{ media.file.url }}" type="video/mp4">
+                                                    Your browser does not support the video tag.
+                                                </video>
+                                            {% endif %}
+                                        {% endfor %}
+                                        {% if item.media_files.count > 1 %}
+                                            <div class="absolute top-2 right-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-sm">
+                                                +{{ item.media_files.count|add:"-1" }} more
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                                
+                                <!-- Engagement Stats -->
+                                <div class="px-4 py-2 border-t border-gray-100">
+                                    <div class="flex items-center justify-between text-sm text-gray-600">
+                                        <span>{{ item.likes_count }} likes</span>
+                                        <span>{{ item.comments_count }} comments • {{ item.shares_count }} shares</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="px-4 py-3 border-t border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors" 
+                                                data-type="post" data-id="{{ item.id }}" onclick="likeContent(this)">
+                                            <i data-feather="heart" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Like</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="message-circle" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Comment</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="share" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Share</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="bookmark" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Save</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        {% elif item.type == 'reel' %}
+                            <!-- Reel Card -->
+                            <div class="bg-white rounded-xl shadow-sm post-card" data-item-id="{{ item.id }}" data-item-type="reel">
+                                <!-- Reel Header -->
+                                <div class="p-4 border-b border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center space-x-3">
+                                            {% if item.author.profile_picture %}
+                                                <img src="{{ item.author.profile_picture.url }}" alt="{{ item.author.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                                            {% else %}
+                                                <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                                                    <span class="text-white font-medium">{{ item.author.first_name.0 }}{{ item.author.last_name.0 }}</span>
+                                                </div>
+                                            {% endif %}
+                                            <div>
+                                                <h4 class="font-semibold text-gray-900">{{ item.author.get_full_name }}</h4>
+                                                {% if item.business %}
+                                                    <p class="text-sm text-blue-600">{{ item.business.name }}</p>
+                                                {% endif %}
+                                                <p class="text-xs text-gray-500">{{ item.created_at|timesince }} ago</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Reel Options Dropdown -->
+                                        <div class="relative">
+                                            <button class="p-2 hover:bg-gray-100 rounded-full transition-colors" 
+                                                    onclick="togglePostOptions('reel-{{ item.id }}')">
+                                                <i data-feather="more-horizontal" class="h-5 w-5 text-gray-600"></i>
+                                            </button>
+                                            
+                                            <!-- Dropdown Menu -->
+                                            <div id="post-options-reel-{{ item.id }}" 
+                                                 class="absolute right-0 top-12 bg-white rounded-lg shadow-lg border border-gray-200 py-2 min-w-48 z-50 hidden">
+                                                <!-- Only show edit/delete for reel owner -->
+                                                {% if item.author == request.user %}
+                                                    <button onclick="editPost('{{ item.id }}', 'reel')" 
+                                                            class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+                                                        <i data-feather="edit-2" class="h-4 w-4 mr-3 text-gray-500"></i>
+                                                        Edit Reel
+                                                    </button>
+                                                    <button onclick="deletePost('{{ item.id }}', 'reel')" 
+                                                            class="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center">
+                                                        <i data-feather="trash-2" class="h-4 w-4 mr-3 text-red-500"></i>
+                                                        Delete Reel
+                                                    </button>
+                                                    <hr class="my-1 border-gray-200">
+                                                {% endif %}
+                                                
+                                                <!-- Common options for all users -->
+                                                <button onclick="sharePost('{{ item.id }}', 'reel')" 
+                                                        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+                                                    <i data-feather="share" class="h-4 w-4 mr-3 text-gray-500"></i>
+                                                    Share Reel
+                                                </button>
+                                                <button onclick="reportPost('{{ item.id }}', 'reel')" 
+                                                        class="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center">
+                                                    <i data-feather="flag" class="h-4 w-4 mr-3 text-gray-500"></i>
+                                                    Report Reel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Post Content (Title & Hashtags) -->
+                                <div class="px-4 py-3">
+                                    {% if item.title %}
+                                        <h3 class="font-semibold text-gray-900 text-lg mb-3">{{ item.title }}</h3>
+                                    {% endif %}
+                                    
+                                    <!-- Hashtags -->
+                                    {% if item.hashtags.all %}
+                                        <div class="flex flex-wrap gap-2 mb-3">
+                                            {% for hashtag in item.hashtags.all %}
+                                                <span class="text-blue-600 hover:text-blue-800 cursor-pointer font-medium">#{{ hashtag.name }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Reel Content -->
+                                <div class="relative {{ item.orientation_class }} bg-black mx-4 rounded-lg">
+                                    {% if item.video_file %}
+                                        <div class="video-container">
+                                            <video 
+                                                class="w-full h-full object-contain rounded-lg reel-video" 
+                                                preload="auto"
+                                                controls
+                                                autoplay 
+                                                loop 
+                                                playsinline
+                                                data-reel-id="{{ item.id }}"
+                                                style="opacity: 1 !important; background: transparent !important;"
+                                            >
+                                                <source src="{{ item.video_file.url }}" type="video/mp4">
+                                                Your browser does not support the video tag.
+                                            </video>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Engagement Stats -->
+                                <div class="px-4 py-2 border-t border-gray-100">
+                                    <div class="flex items-center justify-between text-sm text-gray-600">
+                                        <span>{{ item.likes_count }} likes</span>
+                                        <span>{{ item.views_count }} views • {{ item.comments_count }} comments</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="px-4 py-3 border-t border-gray-100">
+                                    <div class="flex items-center justify-between">
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+                                                data-type="reel" data-id="{{ item.id }}" onclick="likeContent(this)">
+                                            <i data-feather="heart" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Like</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="message-circle" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Comment</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="share" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Share</span>
+                                        </button>
+                                        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                            <i data-feather="bookmark" class="h-5 w-5 text-gray-600"></i>
+                                            <span class="text-gray-700 font-medium">Save</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% empty %}
+                        <!-- Empty State -->
+                        <div class="bg-white rounded-xl shadow-sm p-12 text-center">
+                            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i data-feather="users" class="h-10 w-10 text-gray-400"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold text-gray-900 mb-2">Your feed is empty</h3>
+                            <p class="text-gray-600 mb-6">Follow some businesses and users to see their content in your feed.</p>
+                            <div class="space-x-4">
+                                <a href="/accounts/discover/" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                                    <i data-feather="compass" class="h-4 w-4 mr-2"></i>
+                                    Discover People
+                                </a>
+                                <a href="/business/directory/" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                                    <i data-feather="briefcase" class="h-4 w-4 mr-2"></i>
+                                    Find Businesses
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Load More Button -->
+                <div class="text-center mt-8">
+                    <button id="load-more-btn" class="inline-flex items-center px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                        <i data-feather="refresh-cw" class="h-4 w-4 mr-2"></i>
+                        Load More Content
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Right Sidebar - Suggestions & Trending -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-20 space-y-6">
+                    <!-- Trending Hashtags -->
+                    <div class="bg-white rounded-xl shadow-sm p-4">
+                        <h3 class="font-semibold text-gray-900 mb-4">Trending Hashtags</h3>
+                        <div class="space-y-3">
+                            {% for hashtag in trending_hashtags %}
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="font-medium text-gray-900">#{{ hashtag.name }}</p>
+                                    <p class="text-xs text-gray-500">{{ hashtag.usage_count }} posts</p>
+                                </div>
+                                <button class="text-primary-600 hover:text-primary-700 text-sm font-medium">Follow</button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Suggested Businesses -->
+                    <div class="bg-white rounded-xl shadow-sm p-4">
+                        <h3 class="font-semibold text-gray-900 mb-4">Suggested Businesses</h3>
+                        <div class="space-y-4">
+                            {% for business in suggested_businesses %}
+                            <div class="flex items-center space-x-3">
+                                {% if business.logo %}
+                                    <img src="{{ business.logo.url }}" alt="{{ business.name }}" class="w-10 h-10 rounded-full object-cover">
+                                {% else %}
+                                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
+                                        <span class="text-white font-medium text-sm">{{ business.name.0 }}</span>
+                                    </div>
+                                {% endif %}
+                                <div class="flex-1">
+                                    <h4 class="font-medium text-gray-900 text-sm">{{ business.name }}</h4>
+                                    <p class="text-xs text-gray-500">{{ business.category.name }}</p>
+                                </div>
+                                <button class="px-3 py-1 bg-primary-600 text-white text-xs rounded-full hover:bg-primary-700 transition-colors">
+                                    Follow
+                                </button>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Post Modal -->
+<div id="createPostModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full mx-4">
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-900">Create Post</h3>
+                <button onclick="closeCreatePostModal()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <i data-feather="x" class="h-5 w-5 text-gray-600"></i>
+                </button>
+            </div>
+        </div>
+        
+        <form id="createPostForm" method="post" action="/content/create-post/" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="p-6">
+                <div class="flex items-start space-x-3 mb-4">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.first_name }}" class="w-10 h-10 rounded-full object-cover">
+                    {% else %}
+                        <div class="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center">
+                            <span class="text-white font-medium">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="flex-1">
+                        <h4 class="font-medium text-gray-900">{{ user.get_full_name }}</h4>
+                        <select name="privacy" class="text-sm text-gray-600 border-none bg-transparent">
+                            <option value="public">🌍 Public</option>
+                            <option value="followers">👥 Followers</option>
+                            <option value="private">🔒 Private</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <textarea name="content" placeholder="What's on your mind, {{ user.first_name }}?" 
+                          class="w-full border-none resize-none text-lg placeholder-gray-500 focus:outline-none"
+                          rows="4" maxlength="5000"></textarea>
+                
+                <!-- Media Upload Area -->
+                <div id="mediaUploadArea" class="mt-4 border-2 border-dashed border-gray-200 rounded-lg p-4 text-center hover:border-gray-300 transition-colors cursor-pointer hidden">
+                    <input type="file" id="mediaInput" name="media" accept="image/*,video/*" class="hidden" multiple>
+                    <i data-feather="upload" class="h-8 w-8 text-gray-400 mx-auto mb-2"></i>
+                    <p class="text-gray-600">Click to upload photos or videos</p>
+                    <p class="text-xs text-gray-500 mt-1">JPG, PNG, GIF, MP4 up to 10MB</p>
+                </div>
+                
+                <!-- Media Preview -->
+                <div id="mediaPreview" class="mt-4 hidden">
+                    <div class="grid grid-cols-2 gap-2" id="mediaGrid"></div>
+                </div>
+                
+                <!-- Post Options -->
+                <div class="mt-4 border border-gray-200 rounded-lg">
+                    <div class="p-3 border-b border-gray-200">
+                        <span class="text-sm font-medium text-gray-700">Add to your post</span>
+                    </div>
+                    <div class="p-3 flex items-center justify-between">
+                        <button type="button" onclick="toggleMediaUpload()" class="flex items-center space-x-2 text-green-600 hover:bg-green-50 px-3 py-2 rounded-lg transition-colors">
+                            <i data-feather="image" class="h-5 w-5"></i>
+                            <span class="text-sm font-medium">Photo/Video</span>
+                        </button>
+                        
+                        <button type="button" class="flex items-center space-x-2 text-blue-600 hover:bg-blue-50 px-3 py-2 rounded-lg transition-colors">
+                            <i data-feather="map-pin" class="h-5 w-5"></i>
+                            <span class="text-sm font-medium">Location</span>
+                        </button>
+                        
+                        <button type="button" class="flex items-center space-x-2 text-orange-600 hover:bg-orange-50 px-3 py-2 rounded-lg transition-colors">
+                            <i data-feather="smile" class="h-5 w-5"></i>
+                            <span class="text-sm font-medium">Feeling</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-6 border-t border-gray-200">
+                <button type="submit" id="postButton" disabled class="w-full bg-gray-300 text-gray-500 py-3 rounded-lg font-medium transition-colors cursor-not-allowed">
+                    Post
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Initialize feather icons
+feather.replace();
+
+// Modal functions
+function openCreatePostModal() {
+    document.getElementById('createPostModal').classList.remove('hidden');
+    document.querySelector('#createPostModal textarea').focus();
+}
+
+function closeCreatePostModal() {
+    document.getElementById('createPostModal').classList.add('hidden');
+    document.getElementById('createPostForm').reset();
+    document.getElementById('mediaUploadArea').classList.add('hidden');
+    document.getElementById('mediaPreview').classList.add('hidden');
+    updatePostButton();
+}
+
+// Toggle media upload area
+function toggleMediaUpload() {
+    const uploadArea = document.getElementById('mediaUploadArea');
+    uploadArea.classList.toggle('hidden');
+    if (!uploadArea.classList.contains('hidden')) {
+        document.getElementById('mediaInput').click();
+    }
+}
+
+// Handle media input change
+document.getElementById('mediaInput').addEventListener('change', function(e) {
+    const files = Array.from(e.target.files);
+    const mediaGrid = document.getElementById('mediaGrid');
+    const mediaPreview = document.getElementById('mediaPreview');
+    
+    if (files.length > 0) {
+        mediaPreview.classList.remove('hidden');
+        mediaGrid.innerHTML = '';
+        
+        files.forEach((file, index) => {
+            const mediaItem = document.createElement('div');
+            mediaItem.className = 'relative';
+            
+            if (file.type.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.className = 'w-full h-32 object-cover rounded-lg';
+                mediaItem.appendChild(img);
+            } else if (file.type.startsWith('video/')) {
+                const video = document.createElement('video');
+                video.src = URL.createObjectURL(file);
+                video.className = 'w-full h-32 object-cover rounded-lg';
+                video.controls = true;
+                mediaItem.appendChild(video);
+            }
+            
+            // Add remove button
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600';
+            removeBtn.innerHTML = '×';
+            removeBtn.onclick = () => removeMedia(index);
+            mediaItem.appendChild(removeBtn);
+            
+            mediaGrid.appendChild(mediaItem);
+        });
+    } else {
+        mediaPreview.classList.add('hidden');
+    }
+    updatePostButton();
+});
+
+// Remove media item
+function removeMedia(index) {
+    const fileInput = document.getElementById('mediaInput');
+    const dt = new DataTransfer();
+    const files = Array.from(fileInput.files);
+    
+    files.forEach((file, i) => {
+        if (i !== index) dt.items.add(file);
+    });
+    
+    fileInput.files = dt.files;
+    fileInput.dispatchEvent(new Event('change'));
+}
+
+// Update post button state
+function updatePostButton() {
+    const content = document.querySelector('#createPostModal textarea').value.trim();
+    const hasMedia = document.getElementById('mediaInput').files.length > 0;
+    const postButton = document.getElementById('postButton');
+    
+    if (content.length > 0 || hasMedia) {
+        postButton.disabled = false;
+        postButton.className = 'w-full bg-primary-600 text-white py-3 rounded-lg font-medium hover:bg-primary-700 transition-colors';
+        postButton.textContent = 'Post';
+    } else {
+        postButton.disabled = true;
+        postButton.className = 'w-full bg-gray-300 text-gray-500 py-3 rounded-lg font-medium transition-colors cursor-not-allowed';
+        postButton.textContent = 'Post';
+    }
+}
+
+// Listen for content changes
+document.querySelector('#createPostModal textarea').addEventListener('input', updatePostButton);
+
+// Handle form submission
+document.getElementById('createPostForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const postButton = document.getElementById('postButton');
+    
+    // Show loading state
+    postButton.disabled = true;
+    postButton.textContent = 'Posting...';
+    postButton.className = 'w-full bg-gray-400 text-white py-3 rounded-lg font-medium cursor-not-allowed';
+    
+    fetch(this.action, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeCreatePostModal();
+            // Refresh the page to show new post
+            window.location.reload();
+        } else {
+            alert('Error creating post: ' + (data.error || 'Unknown error'));
+            updatePostButton();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error creating post. Please try again.');
+        updatePostButton();
+    });
+});
+
+// Navigation functions
+function createPost() {
+    openCreatePostModal();
+}
+
+function createReel() {
+    // Redirect to reel creation page  
+    window.location.href = '#create-reel';
+}
+
+// Like functionality
+function likeContent(button) {
+    const type = button.dataset.type;
+    const id = button.dataset.id;
+    
+    fetch(`/api/like/${type}/${id}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update like button and count
+            const icon = button.querySelector('i');
+            if (data.liked) {
+                icon.classList.add('liked');
+            } else {
+                icon.classList.remove('liked');
+            }
+            console.log('Like toggled successfully');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+// Load more content
+document.getElementById('load-more-btn')?.addEventListener('click', function() {
+    // Implement pagination loading
+    console.log('Loading more content...');
+});
+
+// Close modal when clicking outside
+document.getElementById('createPostModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeCreatePostModal();
+    }
+});
+
+// Auto-refresh every 30 seconds for new content
+setInterval(function() {
+    // Check for new posts
+    // Implementation depends on your polling strategy
+}, 30000);
+
+// Video autoplay with intersection observer
+document.addEventListener('DOMContentLoaded', function() {
+    const videos = document.querySelectorAll('.reel-video');
+    
+    // Initialize all videos as muted initially to prevent audio chaos
+    videos.forEach(video => {
+        video.muted = true; // Start all muted
+        video.volume = 1.0; // Full volume when unmuted
+        
+        // Ensure video is visible from the start
+        video.style.opacity = '1';
+        video.style.background = 'transparent';
+        
+        // Handle video loading to prevent dark flash
+        video.addEventListener('loadstart', function() {
+            this.style.opacity = '1';
+            this.style.background = 'transparent';
+        });
+        
+        video.addEventListener('loadeddata', function() {
+            this.style.opacity = '1';
+            this.style.background = 'transparent';
+        });
+        
+        video.addEventListener('canplay', function() {
+            this.style.opacity = '1';
+            this.style.background = 'transparent';
+        });
+    });
+    
+    // Create intersection observer for autoplay with sound management
+    const videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target;
+            
+            if (entry.isIntersecting) {
+                // Video is visible - pause and mute ALL other videos first
+                videos.forEach(otherVideo => {
+                    if (otherVideo !== video) {
+                        if (!otherVideo.paused) {
+                            otherVideo.pause();
+                        }
+                        otherVideo.muted = true; // Mute all other videos
+                        console.log('Paused and muted other video:', otherVideo.dataset.reelId);
+                    }
+                });
+                
+                // Play the current video with sound ENABLED
+                if (video.paused) {
+                    video.muted = false; // ENABLE SOUND for this video
+                    video.volume = 1.0; // Ensure full volume
+                    video.play().catch(e => {
+                        console.log('Autoplay with sound was prevented, trying again:', e);
+                        // If browser blocks autoplay with sound, try muted first then unmute
+                        video.muted = true;
+                        video.play().then(() => {
+                            // Unmute after successful play
+                            setTimeout(() => {
+                                video.muted = false;
+                                video.volume = 1.0;
+                            }, 100);
+                        }).catch(err => {
+                            console.log('Autoplay failed completely:', err);
+                            video.controls = true;
+                        });
+                    });
+                    console.log('Playing video with SOUND ENABLED:', video.dataset.reelId);
+                } else {
+                    // Video is already playing, just unmute it
+                    video.muted = false;
+                    video.volume = 1.0;
+                }
+            } else {
+                // Video is out of view, pause and mute it
+                if (!video.paused) {
+                    video.pause();
+                }
+                video.muted = true;
+                console.log('Paused and muted video out of view:', video.dataset.reelId);
+            }
+        });
+    }, {
+        threshold: 0.5 // Video needs to be 50% visible to autoplay
+    });
+    
+    // Observe all reel videos
+    videos.forEach(video => {
+        videoObserver.observe(video);
+        
+        // Enhanced controls management with better reliability
+        let controlsTimer;
+        const videoContainer = video.closest('.video-container');
+        
+        // Show controls function
+        const showControls = () => {
+            video.classList.add('force-show-controls');
+            clearTimeout(controlsTimer);
+        };
+        
+        // Hide controls after delay
+        const hideControlsAfterDelay = () => {
+            controlsTimer = setTimeout(() => {
+                // Check if mouse is still over video container or video
+                const rect = videoContainer.getBoundingClientRect();
+                const mouseX = window.mouseX || 0;
+                const mouseY = window.mouseY || 0;
+                
+                // Only hide if mouse is completely outside the container
+                if (mouseX < rect.left || mouseX > rect.right || 
+                    mouseY < rect.top || mouseY > rect.bottom) {
+                    video.classList.remove('force-show-controls');
+                }
+            }, 2000); // 2 second delay
+        };
+        
+        // Track mouse position globally
+        document.addEventListener('mousemove', (e) => {
+            window.mouseX = e.clientX;
+            window.mouseY = e.clientY;
+        });
+        
+        // Event listeners for the entire video container
+        videoContainer.addEventListener('mouseenter', showControls);
+        videoContainer.addEventListener('mouseleave', hideControlsAfterDelay);
+        
+        // Show controls on video interactions
+        video.addEventListener('play', showControls);
+        video.addEventListener('pause', showControls);
+        video.addEventListener('volumechange', showControls);
+        video.addEventListener('seeking', showControls);
+        video.addEventListener('seeked', showControls);
+        video.addEventListener('loadstart', showControls);
+        video.addEventListener('loadeddata', showControls);
+        
+        // Keep controls visible when interacting with video
+        video.addEventListener('mouseenter', () => {
+            clearTimeout(controlsTimer);
+            showControls();
+        });
+        
+        // Handle video click to toggle play/pause with sound management
+        video.addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const clickY = e.clientY - rect.top;
+            const videoHeight = rect.height;
+            
+            // Only handle click if not in bottom 80px where controls usually are
+            if (clickY < videoHeight - 80) {
+                // Pause and mute all other videos first
+                videos.forEach(otherVideo => {
+                    if (otherVideo !== this) {
+                        if (!otherVideo.paused) {
+                            otherVideo.pause();
+                        }
+                        otherVideo.muted = true;
+                    }
+                });
+                
+                if (this.paused) {
+                    this.muted = false; // ENABLE SOUND when playing
+                    this.volume = 1.0; // Full volume
+                    this.play();
+                } else {
+                    this.pause();
+                    this.muted = true; // Mute when paused
+                }
+            }
+        });
+        
+        // Handle volume control - ensure only one video has sound at full volume
+        video.addEventListener('volumechange', function() {
+            if (!this.muted && this.volume > 0) {
+                // If this video is unmuted, mute all others
+                videos.forEach(otherVideo => {
+                    if (otherVideo !== this) {
+                        otherVideo.muted = true;
+                    }
+                });
+                // Ensure this video is at full volume
+                if (this.volume < 1.0) {
+                    this.volume = 1.0;
+                }
+            }
+        });
+        
+        // Handle video end (though loop should handle this)
+        video.addEventListener('ended', function() {
+            this.currentTime = 0;
+            this.muted = false; // Keep sound on for loop
+            this.play();
+        });
+    });
+    
+    // Add keyboard controls
+    document.addEventListener('keydown', function(e) {
+        const currentVideo = document.querySelector('.reel-video:not([paused])');
+        if (!currentVideo) return;
+        
+        switch(e.code) {
+            case 'Space':
+                e.preventDefault();
+                if (currentVideo.paused) {
+                    currentVideo.play();
+                } else {
+                    currentVideo.pause();
+                }
+                break;
+            case 'ArrowUp':
+            case 'ArrowDown':
+                // Scroll to next/previous video
+                e.preventDefault();
+                const direction = e.code === 'ArrowUp' ? -1 : 1;
+                currentVideo.scrollIntoView({ 
+                    behavior: 'smooth',
+                    block: 'center' 
+                });
+                break;
+        }
+    });
+});
+
+// Initialize description marquee for long text
+document.addEventListener('DOMContentLoaded', function() {
+    const descriptions = document.querySelectorAll('.description-marquee p');
+    
+    descriptions.forEach(function(desc) {
+        const container = desc.parentElement.parentElement;
+        const containerHeight = container.offsetHeight;
+        const textHeight = desc.scrollHeight;
+        
+        // If text is longer than 2 lines (approximately), add marquee effect
+        if (textHeight > containerHeight) {
+            desc.classList.add('marquee-text');
+            
+            // Add hover pause functionality
+            container.addEventListener('mouseenter', function() {
+                desc.style.animationPlayState = 'paused';
+            });
+            
+            container.addEventListener('mouseleave', function() {
+                desc.style.animationPlayState = 'running';
+            });
+        }
+    });
+});
+
+// Post/Reel Options Functions
+function togglePostOptions(itemId) {
+    const dropdown = document.getElementById(`post-options-${itemId}`);
+    const allDropdowns = document.querySelectorAll('[id^="post-options-"]');
+    
+    // Close all other dropdowns
+    allDropdowns.forEach(d => {
+        if (d.id !== `post-options-${itemId}`) {
+            d.classList.add('hidden');
+        }
+    });
+    
+    // Toggle current dropdown
+    dropdown.classList.toggle('hidden');
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(event) {
+    if (!event.target.closest('[onclick^="togglePostOptions"]') && 
+        !event.target.closest('[id^="post-options-"]')) {
+        const allDropdowns = document.querySelectorAll('[id^="post-options-"]');
+        allDropdowns.forEach(d => d.classList.add('hidden'));
+    }
+    
+    // Close delete modal when clicking outside
+    if (event.target.id === 'deleteConfirmationModal') {
+        closeDeleteModal();
+    }
+    
+    // Close edit modal when clicking outside
+    if (event.target.id === 'editModal') {
+        closeEditModal();
+    }
+});
+
+// Handle keyboard events for modals
+document.addEventListener('keydown', function(event) {
+    // Close modals on Escape key
+    if (event.key === 'Escape') {
+        const deleteModal = document.getElementById('deleteConfirmationModal');
+        const editModal = document.getElementById('editModal');
+        
+        if (deleteModal && !deleteModal.classList.contains('hidden')) {
+            closeDeleteModal();
+        } else if (editModal && !editModal.classList.contains('hidden')) {
+            closeEditModal();
+        }
+    }
+    
+    // Confirm actions on Enter key (only when not in textarea)
+    if (event.key === 'Enter' && !event.target.matches('textarea')) {
+        const deleteModal = document.getElementById('deleteConfirmationModal');
+        const editModal = document.getElementById('editModal');
+        
+        if (deleteModal && !deleteModal.classList.contains('hidden') && deleteItemData) {
+            event.preventDefault();
+            confirmDelete();
+        } else if (editModal && !editModal.classList.contains('hidden') && editItemData) {
+            event.preventDefault();
+            confirmEdit();
+        }
+    }
+});
+
+// Edit Post/Reel Function
+async function editPost(itemId, itemType) {
+    console.log(`Editing ${itemType} with ID: ${itemId}`);
+    
+    try {
+        // Get current data
+        const response = await fetch(`/content/api/${itemType}s/${itemId}/`, {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+        
+        if (!response.ok) throw new Error('Failed to fetch item data');
+        
+        const data = await response.json();
+        
+        if (itemType === 'post') {
+            await editPostWithData(itemId, data);
+        } else if (itemType === 'reel') {
+            await editReelWithData(itemId, data);
+        }
+        
+    } catch (error) {
+        console.error('Error fetching item data:', error);
+        showNotification('Failed to load item data for editing', 'error');
+    }
+    
+    // Close dropdown
+    togglePostOptions(`${itemType}-${itemId}`);
+}
+
+// Edit Modal Management
+let editItemData = null;
+
+function showEditModal(itemId, itemType, itemData) {
+    editItemData = { itemId, itemType, itemData };
+    
+    const isPost = itemType === 'post';
+    const modal = document.getElementById('editModal');
+    const title = document.getElementById('editModalTitle');
+    const contentLabel = document.getElementById('contentLabel');
+    const contentField = document.getElementById('editContent');
+    const hashtagField = document.getElementById('editHashtags');
+    
+    // Set title and labels
+    title.textContent = isPost ? 'Edit Post' : 'Edit Reel';
+    contentLabel.textContent = isPost ? 'Content' : 'Title';
+    contentField.placeholder = isPost ? "What's on your mind?" : 'Enter reel title';
+    
+    // Populate fields
+    contentField.value = isPost ? itemData.content : itemData.title;
+    hashtagField.value = itemData.hashtags.map(h => h.name).join(', ');
+    
+    // Show modal
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    
+    // Add animation
+    setTimeout(() => {
+        const content = modal.querySelector('div > div');
+        content.classList.remove('scale-95');
+        content.classList.add('scale-100');
+    }, 10);
+    
+    // Focus on content field
+    setTimeout(() => {
+        contentField.focus();
+        contentField.setSelectionRange(contentField.value.length, contentField.value.length);
+    }, 100);
+}
+
+function closeEditModal() {
+    const modal = document.getElementById('editModal');
+    const content = modal.querySelector('div > div');
+    
+    content.classList.remove('scale-100');
+    content.classList.add('scale-95');
+    
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        editItemData = null;
+        
+        // Clear form
+        document.getElementById('editContent').value = '';
+        document.getElementById('editHashtags').value = '';
+    }, 200);
+}
+
+async function confirmEdit() {
+    if (!editItemData) return;
+    
+    const { itemId, itemType } = editItemData;
+    const contentValue = document.getElementById('editContent').value.trim();
+    const hashtagsValue = document.getElementById('editHashtags').value.trim();
+    
+    if (!contentValue) {
+        showNotification(itemType === 'post' ? 'Content is required' : 'Title is required', 'error');
+        return;
+    }
+    
+    try {
+        const updateData = itemType === 'post' 
+            ? { content: contentValue, hashtags_text: hashtagsValue }
+            : { title: contentValue, hashtags_text: hashtagsValue };
+            
+        const response = await fetch(`/content/api/${itemType}s/${itemId}/update/`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify(updateData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showNotification(`${itemType.charAt(0).toUpperCase() + itemType.slice(1)} updated successfully!`, 'success');
+            
+            // Update the DOM
+            if (itemType === 'post') {
+                updatePostInDOM(itemId, contentValue, hashtagsValue);
+            } else {
+                updateReelInDOM(itemId, contentValue, hashtagsValue);
+            }
+            
+            closeEditModal();
+        } else {
+            showNotification(result.message || `Failed to update ${itemType}`, 'error');
+        }
+        
+    } catch (error) {
+        console.error(`Edit ${itemType} error:`, error);
+        showNotification(`Error updating ${itemType}`, 'error');
+    }
+}
+
+// Function to edit post with fetched data
+async function editPostWithData(postId, postData) {
+    showEditModal(postId, 'post', postData);
+}
+
+// Function to edit reel with fetched data  
+async function editReelWithData(reelId, reelData) {
+    showEditModal(reelId, 'reel', reelData);
+}
+
+// Function to update post content in DOM
+function updatePostInDOM(postId, newContent, newHashtags) {
+    const postElement = document.querySelector(`[data-item-id="${postId}"][data-item-type="post"]`);
+    if (postElement) {
+        const contentElement = postElement.querySelector('.post-content p, p');
+        if (contentElement) {
+            contentElement.textContent = newContent;
+        }
+        
+        if (newHashtags) {
+            let hashtagsElement = postElement.querySelector('.post-hashtags');
+            if (!hashtagsElement) {
+                hashtagsElement = document.createElement('div');
+                hashtagsElement.className = 'post-hashtags mt-2';
+                const contentDiv = contentElement ? contentElement.parentElement : postElement.querySelector('.p-4');
+                if (contentDiv) {
+                    contentDiv.appendChild(hashtagsElement);
+                }
+            }
+            
+            const hashtagArray = newHashtags.split(',').map(h => h.trim().replace('#', '')).filter(h => h);
+            hashtagsElement.innerHTML = hashtagArray.map(tag => 
+                `<span class="text-blue-600 hover:text-blue-800 cursor-pointer mr-2">#${tag}</span>`
+            ).join('');
+        }
+    }
+}
+
+// Function to update reel content in DOM
+function updateReelInDOM(reelId, newTitle, newHashtags) {
+    const reelElement = document.querySelector(`[data-item-id="${reelId}"][data-item-type="reel"]`);
+    if (reelElement) {
+        const titleElement = reelElement.querySelector('.reel-title h3, h3');
+        if (titleElement) {
+            titleElement.textContent = newTitle;
+        }
+        
+        if (newHashtags) {
+            let hashtagsElement = reelElement.querySelector('.reel-hashtags');
+            if (!hashtagsElement) {
+                hashtagsElement = document.createElement('div');
+                hashtagsElement.className = 'reel-hashtags mt-2';
+                const titleDiv = titleElement ? titleElement.parentElement : reelElement.querySelector('.p-4');
+                if (titleDiv) {
+                    titleDiv.appendChild(hashtagsElement);
+                }
+            }
+            
+            const hashtagArray = newHashtags.split(',').map(h => h.trim().replace('#', '')).filter(h => h);
+            hashtagsElement.innerHTML = hashtagArray.map(tag => 
+                `<span class="text-blue-600 hover:text-blue-800 cursor-pointer mr-2">#${tag}</span>`
+            ).join('');
+        }
+    }
+}
+
+// Delete Confirmation Modal Management
+let deleteItemData = null;
+
+function showDeleteModal(itemId, itemType) {
+    const itemName = itemType === 'post' ? 'post' : 'reel';
+    deleteItemData = { itemId, itemType };
+    
+    document.getElementById('deleteModalTitle').textContent = `Delete ${itemName.charAt(0).toUpperCase() + itemName.slice(1)}`;
+    document.getElementById('deleteModalMessage').textContent = `Are you sure you want to delete this ${itemName}? This action cannot be undone.`;
+    
+    const modal = document.getElementById('deleteConfirmationModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    
+    // Add animation
+    setTimeout(() => {
+        const content = modal.querySelector('div > div');
+        content.classList.remove('scale-95');
+        content.classList.add('scale-100');
+    }, 10);
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteConfirmationModal');
+    const content = modal.querySelector('div > div');
+    
+    content.classList.remove('scale-100');
+    content.classList.add('scale-95');
+    
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        deleteItemData = null;
+    }, 200);
+}
+
+async function confirmDelete() {
+    if (!deleteItemData) return;
+    
+    const { itemId, itemType } = deleteItemData;
+    const itemName = itemType === 'post' ? 'post' : 'reel';
+    
+    try {
+        const response = await fetch(`/content/api/${itemType}s/${itemId}/delete/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showNotification(`${itemName.charAt(0).toUpperCase() + itemName.slice(1)} deleted successfully!`, 'success');
+            
+            // Remove the item from the DOM with smooth animation
+            const postCard = document.querySelector(`[data-item-id="${itemId}"][data-item-type="${itemType}"]`);
+            if (postCard) {
+                postCard.style.transition = 'all 0.3s ease';
+                postCard.style.transform = 'translateX(100%)';
+                postCard.style.opacity = '0';
+                setTimeout(() => postCard.remove(), 300);
+            }
+            
+            closeDeleteModal();
+        } else {
+            showNotification(data.message || `Failed to delete ${itemName}`, 'error');
+        }
+        
+    } catch (error) {
+        console.error(`Delete ${itemType} error:`, error);
+        showNotification(`Error deleting ${itemName}`, 'error');
+    }
+}
+
+// Delete Post/Reel Function - Updated to use modal
+async function deletePost(itemId, itemType) {
+    // Close dropdown first
+    togglePostOptions(`${itemType}-${itemId}`);
+    
+    // Show confirmation modal instead of alert
+    showDeleteModal(itemId, itemType);
+}
+
+// Utility Functions
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `fixed top-4 right-4 z-50 px-4 py-2 rounded-lg text-white font-medium transition-all duration-300 ${
+        type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+    }`;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+</script>
+
+<style>
+/* Professional Marquee Effect for Long Descriptions */
+.description-marquee {
+    position: relative;
+    overflow: hidden;
+    max-height: 3rem; /* Approximately 2 lines */
+}
+
+.marquee-text {
+    animation: marquee-vertical 8s linear infinite;
+    animation-delay: 2s; /* Wait 2 seconds before starting */
+}
+
+@keyframes marquee-vertical {
+    0% {
+        transform: translateY(0);
+    }
+    25% {
+        transform: translateY(0);
+    }
+    75% {
+        transform: translateY(calc(-100% + 3rem));
+    }
+    100% {
+        transform: translateY(calc(-100% + 3rem));
+    }
+}
+
+/* Fade effects at top and bottom */
+.description-marquee::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.description-marquee::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* Pause animation on hover */
+.description-marquee:hover .marquee-text {
+    animation-play-state: paused;
+}
+
+/* Enhanced hashtag styling */
+.hashtag-pill {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+.hashtag-pill:hover {
+    transform: scale(1.05);
+    background: linear-gradient(135deg, #2563eb, #1e40af);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+/* Title styling improvements */
+.reel-title {
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+/* Top gradient overlay for better text visibility */
+.top-gradient-overlay {
+    background: linear-gradient(180deg, 
+        rgba(0, 0, 0, 0.8) 0%, 
+        rgba(0, 0, 0, 0.6) 30%, 
+        rgba(0, 0, 0, 0.3) 60%, 
+        transparent 100%
+    );
+}
+</style>
+
+<!-- Include Reel Upload Modal -->
+{% include 'partials/reel_upload_modal.html' %}
+
+<!-- Include Camera Recording Modal -->
+{% include 'partials/camera_modal.html' %}
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteConfirmationModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" style="backdrop-filter: blur(4px);">
+    <div class="bg-white rounded-2xl p-6 max-w-md mx-4 transform transition-all duration-300 scale-95">
+        <div class="text-center">
+            <!-- Warning Icon -->
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 18.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+            </div>
+            
+            <!-- Title -->
+            <h3 class="text-lg font-semibold text-gray-900 mb-2" id="deleteModalTitle">Confirm Deletion</h3>
+            
+            <!-- Message -->
+            <p class="text-sm text-gray-600 mb-6" id="deleteModalMessage">
+                Are you sure you want to delete this item? This action cannot be undone.
+            </p>
+            
+            <!-- Buttons -->
+            <div class="flex space-x-3 justify-center">
+                <button type="button" 
+                        onclick="closeDeleteModal()" 
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                    Cancel
+                </button>
+                <button type="button" 
+                        onclick="confirmDelete()" 
+                        class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" style="backdrop-filter: blur(4px);">
+    <div class="bg-white rounded-2xl p-6 max-w-lg w-full mx-4 transform transition-all duration-300 scale-95">
+        <div class="flex items-center justify-between mb-6">
+            <!-- Edit Icon -->
+            <div class="flex items-center space-x-3">
+                <div class="flex items-center justify-center h-10 w-10 rounded-full bg-blue-100">
+                    <svg class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900" id="editModalTitle">Edit Post</h3>
+            </div>
+            
+            <!-- Close Button -->
+            <button onclick="closeEditModal()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <svg class="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <form id="editForm" class="space-y-4">
+            <!-- Content/Title Field -->
+            <div id="contentField">
+                <label for="editContent" class="block text-sm font-medium text-gray-700 mb-2" id="contentLabel">Content</label>
+                <textarea id="editContent" 
+                         rows="4" 
+                         class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                         placeholder="What's on your mind?"></textarea>
+            </div>
+            
+            <!-- Hashtags Field -->
+            <div>
+                <label for="editHashtags" class="block text-sm font-medium text-gray-700 mb-2">Hashtags</label>
+                <input type="text" 
+                       id="editHashtags" 
+                       class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                       placeholder="Enter hashtags separated by commas (e.g., business, marketing, tech)">
+                <p class="text-xs text-gray-500 mt-1">Separate multiple hashtags with commas</p>
+            </div>
+            
+            <!-- Buttons -->
+            <div class="flex space-x-3 justify-end pt-4">
+                <button type="button" 
+                        onclick="closeEditModal()" 
+                        class="px-6 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
+                    Cancel
+                </button>
+                <button type="button" 
+                        onclick="confirmEdit()" 
+                        class="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

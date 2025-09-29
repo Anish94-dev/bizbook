@@ -15,7 +15,10 @@ frontend_patterns = [
     path('logout/', views.user_logout, name='logout'),
     
     # Main app URLs
-    path('feed/', views.feed, name='feed'),
+    path('feed/', views.feed, name='feed'),  # Public feed (default)
+    path('following/', views.following_feed, name='following_feed'),  # Personal following feed
+    path('liked/', views.liked_feed, name='liked'),  # Liked posts/reels
+    path('saved/', views.saved_feed, name='saved'),  # Saved posts/reels
     path('discover/', views.discover, name='discover'),
     path('businesses/', views.businesses, name='businesses'),
     path('notifications/', views.notifications, name='notifications'),

@@ -57,6 +57,16 @@ urlpatterns = [
     # API Routes for Dashboard
     path('api/business/', include('business.api_urls', namespace='business_api')),
     
+    # Interactions API
+    path('api/interactions/', include('interactions.api_urls', namespace='interactions_api')),
+    
+    # Facebook-Style Interactions API
+    path('', include('interactions.facebook_urls', namespace='facebook_interactions')),
+    
+    # Chat and Interactions
+    path('interactions/', include('interactions.urls', namespace='interactions')),
+    path('messages/', include('interactions.urls', namespace='messages')),  # Alternative route
+    
     # Admin and API Routes
     path('admin/', admin.site.urls),
     path('api/', api_home, name='api_home'),

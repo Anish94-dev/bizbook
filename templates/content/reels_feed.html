@@ -1,0 +1,1046 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reels - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .reel-container {
+        height: calc(100vh - 64px);
+        overflow-y: auto;
+        scroll-snap-type: y mandatory;
+    }
+    
+    .reel-item {
+        height: calc(100vh - 64px);
+        scroll-snap-align: start;
+        position: relative;
+        background: #000;
+    }
+    
+    .reel-video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;  /* Changed from 'cover' to 'contain' to show full video */
+        background: #000;
+    }
+    
+    /* Responsive video container for different aspect ratios */
+    .reel-video-container {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000;
+    }
+    
+    .reel-video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #000;
+    }
+    
+    /* Portrait videos (9:16 ratio like TikTok) */
+    .reel-video-container.portrait {
+        max-width: 400px;
+        margin: 0 auto;
+    }
+    
+    /* Landscape videos (16:9 ratio like YouTube) */
+    .reel-video-container.landscape {
+        width: 100%;
+        height: 56.25vw; /* 16:9 aspect ratio */
+        max-height: calc(100vh - 64px);
+    }
+    
+    /* Square videos (1:1 ratio) */
+    .reel-video-container.square {
+        max-width: 400px;
+        margin: 0 auto;
+        height: 400px;
+    }
+    
+    .reel-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.2), transparent);
+        padding: 20px;
+    }
+    
+    .reel-actions {
+        position: absolute;
+        right: 20px;
+        bottom: 100px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .action-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: none;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .action-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.1);
+    }
+    
+    /* Enhanced video controls behavior - NO DARK OVERLAYS */
+    .reel-video {
+        cursor: pointer;
+    }
+    
+    .reel-video::-webkit-media-controls {
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+    }
+    
+    .reel-video::-webkit-media-controls-panel {
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+        background: rgba(255, 255, 255, 0.1) !important; /* Light overlay instead of dark */
+    }
+    
+    /* Force show controls when hovering anywhere on video container */
+    .reel-video-container:hover .reel-video::-webkit-media-controls,
+    .reel-video.force-show-controls::-webkit-media-controls {
+        opacity: 1 !important;
+        transition-delay: 0s !important;
+    }
+    
+    .reel-video-container:hover .reel-video::-webkit-media-controls-panel,
+    .reel-video.force-show-controls::-webkit-media-controls-panel {
+        opacity: 1 !important;
+        transition-delay: 0s !important;
+        background: rgba(255, 255, 255, 0.1) !important; /* Keep light background */
+    }
+    
+    /* Ensure controls stay visible when hovering directly over them - NO DARK */
+    .reel-video::-webkit-media-controls:hover,
+    .reel-video::-webkit-media-controls-panel:hover {
+        opacity: 1 !important;
+        background: rgba(255, 255, 255, 0.1) !important; /* Light background */
+    }
+    
+    /* Video container setup for full coverage */
+    .reel-video-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+    
+    /* Clean video container without filters - prevent scroll/hover darkening */
+    .reel-video-container .reel-video {
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        opacity: 1 !important;
+    }
+    
+    /* Prevent darkening during scroll or hover states */
+    .reel-video-container:hover .reel-video,
+    .reel-video-container:active .reel-video,
+    .reel-video-container:focus .reel-video,
+    .reel-video-container:focus-within .reel-video {
+        background: transparent !important;
+        opacity: 1 !important;
+    }
+    
+    /* Ensure no dark overlays during any interaction */
+    .reel-video:hover,
+    .reel-video:active,
+    .reel-video:focus,
+    .reel-video:focus-within {
+        background: transparent !important;
+        opacity: 1 !important;
+    }
+    
+    /* Clean video display without filters - prevent dark flash AND blur */
+    .reel-video {
+        opacity: 1 !important;
+        background-color: transparent !important;
+        filter: none !important; /* No filters including blur */
+    }
+    
+    /* Ensure videos are visible during loading states - NO BLUR */
+    .reel-video:not([src]),
+    .reel-video[preload],
+    .reel-video:loading {
+        opacity: 1 !important;
+        background: transparent !important;
+        filter: none !important; /* No blur filters */
+    }
+    
+    /* Ensure natural video rendering at all times - CRISP AND CLEAR */
+    video.reel-video,
+    .reel-video-container video,
+    video[data-reel-id] {
+        opacity: 1 !important;
+        background: transparent !important;
+        filter: none !important; /* Remove any blur */
+        backdrop-filter: none !important; /* Remove backdrop blur */
+    }
+    
+    /* Clean container videos - no dark states or blur */
+    .reel-video-container .reel-video {
+        opacity: 1 !important;
+        background-color: transparent !important;
+        filter: none !important; /* Crystal clear */
+        backdrop-filter: none !important;
+    }
+    
+    /* Natural videos without filters - all states SHARP */
+    .reel-video[autoplay],
+    .reel-video[controls],
+    .reel-video:loading,
+    .reel-video:not([src]),
+    .reel-video:hover,
+    .reel-video:active,
+    .reel-video:focus {
+        opacity: 1 !important;
+        background: transparent !important;
+        filter: none !important; /* No blur ever */
+        backdrop-filter: none !important;
+    }
+    
+    /* Ensure parent containers don't darken videos */
+    .reel-video-container.portrait,
+    .reel-video-container.landscape, 
+    .reel-video-container.square {
+        background: #000 !important; /* Keep black for letterboxing but don't affect video */
+    }
+    
+    .reel-video-container .reel-video {
+        background: transparent !important;
+        opacity: 1 !important;
+    }
+    
+    .reel-video {
+        cursor: pointer;
+    }
+    
+    .action-btn.liked {
+        background: #ef4444;
+    }
+    
+    .action-count {
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-align: center;
+        margin-top: 4px;
+    }
+    
+    .hashtag {
+        color: #60a5fa;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    
+    /* Enhanced video interaction styles */
+    .reel-video {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .reel-video:hover {
+        filter: brightness(1.05);
+    }
+    
+    .floating-create-btn {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 56px;
+        height: 56px;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        color: white;
+        font-size: 1.5rem;
+        transition: all 0.3s ease;
+        z-index: 1000;
+        cursor: pointer;
+        border: none;
+    }
+    
+    .floating-create-btn:hover {
+        transform: scale(1.1) translateY(-2px);
+        box-shadow: 0 12px 35px rgba(99, 102, 241, 0.5);
+    }
+    
+    .floating-create-btn:active {
+        transform: scale(0.95);
+    }
+    
+    .hashtag:hover {
+        color: #93c5fd;
+        text-decoration: underline;
+    }
+    
+    @media (max-width: 768px) {
+        .reel-overlay {
+            padding: 15px;
+        }
+        
+        .reel-actions {
+            right: 15px;
+            bottom: 80px;
+            gap: 15px;
+        }
+        
+        .action-btn {
+            width: 45px;
+            height: 45px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reel-container" id="reels-container">
+    {% if reels %}
+        {% for reel in reels %}
+        <div class="reel-item" data-reel-id="{{ reel.id }}">
+            <!-- Video Container with responsive sizing -->
+            <div class="reel-video-container {{ reel.orientation }} video-container">
+                <video 
+                    class="reel-video {{ reel.orientation }}" 
+                    data-src="{{ reel.video_file.url }}"
+                    controls
+                    autoplay
+                    loop
+                    playsinline
+                    preload="auto"
+                    data-reel-id="{{ reel.id }}"
+                    style="opacity: 1 !important; background: transparent !important;"
+                >
+                    <source src="{{ reel.video_file.url }}" type="video/mp4">
+                </video>
+            </div>
+            
+            <!-- Actions (Right Side) -->
+            <div class="reel-actions">
+                <!-- Like Button -->
+                <div class="text-center">
+                    <button class="action-btn like-btn" data-reel-id="{{ reel.id }}">
+                        <i data-feather="heart" class="h-6 w-6"></i>
+                    </button>
+                    <div class="action-count">{{ reel.likes_count|default:0 }}</div>
+                </div>
+                
+                <!-- Comment Button -->
+                <div class="text-center">
+                    <button class="action-btn comment-btn" data-reel-id="{{ reel.id }}">
+                        <i data-feather="message-circle" class="h-6 w-6"></i>
+                    </button>
+                    <div class="action-count">{{ reel.comments_count|default:0 }}</div>
+                </div>
+                
+                <!-- Share Button -->
+                <div class="text-center">
+                    <button class="action-btn share-btn" data-reel-id="{{ reel.id }}">
+                        <i data-feather="share" class="h-6 w-6"></i>
+                    </button>
+                    <div class="action-count">{{ reel.shares_count|default:0 }}</div>
+                </div>
+                
+                <!-- Save Button -->
+                <div class="text-center">
+                    <button class="action-btn save-btn" data-reel-id="{{ reel.id }}">
+                        <i data-feather="bookmark" class="h-6 w-6"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Content Overlay (Bottom) -->
+            <div class="reel-overlay">
+                <!-- Author Info -->
+                <div class="flex items-center mb-3">
+                    <img 
+                        src="{{ reel.author.profile_picture.url|default:'/static/images/default-avatar.png' }}" 
+                        alt="{{ reel.author.get_full_name }}"
+                        class="w-10 h-10 rounded-full mr-3 border-2 border-white"
+                    >
+                    <div>
+                        <h3 class="text-white font-semibold">{{ reel.author.get_full_name }}</h3>
+                        {% if reel.business %}
+                            <p class="text-gray-300 text-sm">{{ reel.business.name }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    {% if user.is_authenticated and reel.author != user %}
+                    <button class="ml-auto px-4 py-1 bg-indigo-600 text-white text-sm rounded-full hover:bg-indigo-700 transition-colors follow-btn" data-user-id="{{ reel.author.id }}">
+                        Follow
+                    </button>
+                    {% endif %}
+                </div>
+                
+                <!-- Title and Description -->
+                <div class="mb-2">
+                    <h2 class="text-white font-bold text-lg mb-1">{{ reel.title }}</h2>
+                    {% if reel.description %}
+                    <p class="text-gray-200 text-sm leading-relaxed">
+                        {{ reel.description|truncatewords:20 }}
+                    </p>
+                    {% endif %}
+                </div>
+                
+                <!-- Hashtags -->
+                {% if reel.hashtags.all %}
+                <div class="flex flex-wrap gap-1 mb-2">
+                    {% for hashtag in reel.hashtags.all %}
+                    <a href="?hashtag={{ hashtag.name }}" class="hashtag">#{{ hashtag.name }}</a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Location -->
+                {% if reel.location %}
+                <div class="flex items-center text-gray-300 text-sm">
+                    <i data-feather="map-pin" class="h-4 w-4 mr-1"></i>
+                    {{ reel.location }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <!-- Empty State -->
+        <div class="reel-item flex items-center justify-center bg-gradient-to-b from-indigo-900 to-purple-900">
+            <div class="text-center text-white p-8 max-w-md">
+                <div class="mb-6">
+                    <i data-feather="video" class="h-20 w-20 mx-auto mb-4 text-indigo-300"></i>
+                    <h2 class="text-3xl font-bold mb-3">Welcome to Reels!</h2>
+                    <p class="text-indigo-200 text-lg leading-relaxed mb-6">
+                        Create and discover amazing short videos. Share your story in 15 seconds or less.
+                    </p>
+                </div>
+                
+                <div class="space-y-4">
+                    {% if user.is_authenticated %}
+                        <button onclick="openReelModal()" class="inline-flex items-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                            <i data-feather="plus" class="h-5 w-5 mr-2"></i>
+                            Create Your First Reel
+                        </button>
+                    {% else %}
+                        <div class="space-x-3">
+                            <a href="{% url 'accounts:login' %}" class="inline-flex items-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                                <i data-feather="log-in" class="h-5 w-5 mr-2"></i>
+                                Sign In
+                            </a>
+                            <a href="{% url 'accounts:register' %}" class="inline-flex items-center px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg">
+                                <i data-feather="user-plus" class="h-5 w-5 mr-2"></i>
+                                Join BIZBOOK
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="mt-8 text-sm text-indigo-300">
+                    <p class="mb-2">✨ Features you'll love:</p>
+                    <div class="grid grid-cols-2 gap-2 text-left">
+                        <div class="flex items-center">
+                            <i data-feather="scissors" class="h-4 w-4 mr-2"></i>
+                            Smart video cropping
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="trending-up" class="h-4 w-4 mr-2"></i>
+                            Trending hashtags
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="users" class="h-4 w-4 mr-2"></i>
+                            Social engagement
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="briefcase" class="h-4 w-4 mr-2"></i>
+                            Business promotion
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+    
+    <!-- Loading indicator for infinite scroll -->
+    <div id="loading" class="hidden flex items-center justify-center h-20 bg-black text-white">
+        <i data-feather="loader" class="h-6 w-6 animate-spin mr-2"></i>
+        Loading more reels...
+    </div>
+</div>
+
+<!-- Floating Create Button -->
+{% if user.is_authenticated %}
+<button onclick="openReelModal()" class="floating-create-btn" title="Create Reel">
+    <i data-feather="plus" class="h-6 w-6"></i>
+</button>
+{% endif %}
+
+<!-- Comments Modal (placeholder) -->
+<div id="comments-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50">
+    <div class="flex items-center justify-center h-full p-4">
+        <div class="bg-white rounded-lg w-full max-w-md h-96 flex flex-col">
+            <div class="p-4 border-b border-gray-200">
+                <h3 class="text-lg font-semibold">Comments</h3>
+                <button class="absolute top-4 right-4 text-gray-500 hover:text-gray-700" onclick="closeCommentsModal()">
+                    <i data-feather="x" class="h-6 w-6"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4">
+                <!-- Comments will be loaded here -->
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex">
+                    <input type="text" placeholder="Add a comment..." class="flex-1 px-3 py-2 border border-gray-300 rounded-l-md focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <button class="px-4 py-2 bg-indigo-600 text-white rounded-r-md hover:bg-indigo-700">
+                        <i data-feather="send" class="h-4 w-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+class ReelsFeed {
+    constructor() {
+        this.container = document.getElementById('reels-container');
+        this.currentReelIndex = 0;
+        this.reels = [];
+        this.isLoading = false;
+        this.page = 1;
+        this.hasNext = true;
+        
+        this.init();
+    }
+
+    init() {
+        this.setupVideoObserver();
+        this.bindEvents();
+        this.loadInitialReels();
+    }
+
+    setupVideoObserver() {
+        // Intersection Observer for auto-play/pause
+        this.observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const video = entry.target.querySelector('video');
+                if (entry.isIntersecting) {
+                    // Play video when in view
+                    video.currentTime = 0;
+                    video.play().catch(e => console.log('Auto-play failed:', e));
+                    
+                    // Update view count
+                    this.updateViewCount(entry.target.dataset.reelId);
+                } else {
+                    // Pause when out of view
+                    video.pause();
+                }
+            });
+        }, {
+            threshold: 0.5
+        });
+
+        // Observe all reel items
+        document.querySelectorAll('.reel-item').forEach(item => {
+            this.observer.observe(item);
+        });
+    }
+
+    bindEvents() {
+        // Like buttons
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.like-btn')) {
+                const btn = e.target.closest('.like-btn');
+                this.toggleLike(btn.dataset.reelId, btn);
+            }
+        });
+
+        // Comment buttons
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.comment-btn')) {
+                const btn = e.target.closest('.comment-btn');
+                this.openComments(btn.dataset.reelId);
+            }
+        });
+
+        // Share buttons
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.share-btn')) {
+                const btn = e.target.closest('.share-btn');
+                this.shareReel(btn.dataset.reelId);
+            }
+        });
+
+        // Follow buttons
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.follow-btn')) {
+                const btn = e.target.closest('.follow-btn');
+                this.toggleFollow(btn.dataset.userId, btn);
+            }
+        });
+
+        // Infinite scroll
+        this.container.addEventListener('scroll', () => {
+            if (this.container.scrollTop + this.container.clientHeight >= 
+                this.container.scrollHeight - 1000) {
+                this.loadMoreReels();
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') this.previousReel();
+            if (e.key === 'ArrowDown') this.nextReel();
+            if (e.key === ' ') {
+                e.preventDefault();
+                this.togglePlayPause();
+            }
+        });
+    }
+
+    loadInitialReels() {
+        this.reels = Array.from(document.querySelectorAll('.reel-item'));
+    }
+
+    async loadMoreReels() {
+        if (this.isLoading || !this.hasNext) return;
+
+        this.isLoading = true;
+        document.getElementById('loading').classList.remove('hidden');
+
+        try {
+            const response = await fetch(`/reels/?page=${this.page + 1}`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                this.appendReels(data.reels);
+                this.hasNext = data.has_next;
+                this.page++;
+            }
+        } catch (error) {
+            console.error('Error loading more reels:', error);
+        } finally {
+            this.isLoading = false;
+            document.getElementById('loading').classList.add('hidden');
+        }
+    }
+
+    appendReels(reelsData) {
+        reelsData.forEach(reelData => {
+            const reelElement = this.createReelElement(reelData);
+            this.container.appendChild(reelElement);
+            this.observer.observe(reelElement);
+        });
+    }
+
+    createReelElement(data) {
+        // Create reel HTML element from data
+        // This would be more complex in a real implementation
+        const div = document.createElement('div');
+        div.className = 'reel-item';
+        div.dataset.reelId = data.id;
+        // ... rest of the HTML creation
+        return div;
+    }
+
+    async toggleLike(reelId, button) {
+        if (!reelId) return;
+
+        try {
+            const response = await fetch(`/reels/${reelId}/like/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                
+                // Update UI
+                button.classList.toggle('liked', data.liked);
+                const icon = button.querySelector('i');
+                icon.setAttribute('data-feather', data.liked ? 'heart' : 'heart');
+                
+                // Update count
+                const countElement = button.parentElement.querySelector('.action-count');
+                countElement.textContent = data.likes_count;
+                
+                // Re-initialize feather icons
+                feather.replace();
+            }
+        } catch (error) {
+            console.error('Error toggling like:', error);
+        }
+    }
+
+    openComments(reelId) {
+        // Load and show comments modal
+        document.getElementById('comments-modal').classList.remove('hidden');
+        // Load comments via AJAX here
+    }
+
+    shareReel(reelId) {
+        if (navigator.share) {
+            navigator.share({
+                title: 'Check out this reel on BIZBOOK',
+                url: window.location.origin + `/reels/${reelId}/`
+            });
+        } else {
+            // Fallback - copy to clipboard
+            const url = window.location.origin + `/reels/${reelId}/`;
+            navigator.clipboard.writeText(url).then(() => {
+                alert('Link copied to clipboard!');
+            });
+        }
+    }
+
+    async toggleFollow(userId, button) {
+        // Implement follow/unfollow functionality
+        try {
+            const response = await fetch(`/accounts/follow/${userId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                button.textContent = data.following ? 'Following' : 'Follow';
+                button.classList.toggle('bg-gray-600', data.following);
+                button.classList.toggle('bg-indigo-600', !data.following);
+            }
+        } catch (error) {
+            console.error('Error toggling follow:', error);
+        }
+    }
+
+    updateViewCount(reelId) {
+        // Update view count (debounced)
+        clearTimeout(this.viewTimeout);
+        this.viewTimeout = setTimeout(() => {
+            fetch(`/reels/${reelId}/view/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            });
+        }, 2000); // Update after 2 seconds of viewing
+    }
+
+    nextReel() {
+        if (this.currentReelIndex < this.reels.length - 1) {
+            this.currentReelIndex++;
+            this.scrollToReel(this.currentReelIndex);
+        }
+    }
+
+    previousReel() {
+        if (this.currentReelIndex > 0) {
+            this.currentReelIndex--;
+            this.scrollToReel(this.currentReelIndex);
+        }
+    }
+
+    scrollToReel(index) {
+        const reel = this.reels[index];
+        if (reel) {
+            reel.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    togglePlayPause() {
+        const currentReel = this.reels[this.currentReelIndex];
+        if (currentReel) {
+            const video = currentReel.querySelector('video');
+            if (video.paused) {
+                video.play();
+            } else {
+                video.pause();
+            }
+        }
+    }
+}
+
+// Close comments modal
+function closeCommentsModal() {
+    document.getElementById('comments-modal').classList.add('hidden');
+}
+
+// Detect aspect ratio and apply appropriate CSS class
+function detectAspectRatio(video) {
+    video.addEventListener('loadedmetadata', function() {
+        const aspectRatio = this.videoWidth / this.videoHeight;
+        
+        // Remove existing aspect ratio classes
+        this.classList.remove('landscape', 'portrait', 'square');
+        
+        // Add appropriate class based on aspect ratio
+        if (aspectRatio > 1.3) {
+            this.classList.add('landscape');
+            console.log(`Landscape video detected: ${this.videoWidth}x${this.videoHeight} (${aspectRatio.toFixed(2)})`);
+        } else if (aspectRatio < 0.8) {
+            this.classList.add('portrait');
+            console.log(`Portrait video detected: ${this.videoWidth}x${this.videoHeight} (${aspectRatio.toFixed(2)})`);
+        } else {
+            this.classList.add('square');
+            console.log(`Square video detected: ${this.videoWidth}x${this.videoHeight} (${aspectRatio.toFixed(2)})`);
+        }
+    });
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    const reelsFeed = new ReelsFeed();
+    feather.replace();
+    
+    // Enhanced video autoplay for reels feed with sound management
+    const videos = document.querySelectorAll('.reel-video');
+    
+    // Initialize all videos as muted initially to prevent audio chaos
+    videos.forEach(video => {
+        video.muted = true; // Start all muted
+        video.volume = 1.0; // Full volume when unmuted
+        
+        // Ensure video is visible from the start
+        video.style.opacity = '1';
+        video.style.background = 'transparent';
+        
+        // Handle video loading to prevent dark flash
+        video.addEventListener('loadstart', function() {
+            this.style.opacity = '1';
+            this.style.background = 'transparent';
+        });
+        
+        video.addEventListener('loadeddata', function() {
+            this.style.opacity = '1';
+            this.style.background = 'transparent';
+        });
+        
+        video.addEventListener('canplay', function() {
+            this.style.opacity = '1';
+            this.style.background = 'transparent';
+        });
+    });
+    
+    // Create intersection observer for TikTok-style autoplay with sound management
+    const videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            const video = entry.target;
+            
+            if (entry.isIntersecting) {
+                // Video is in view - pause and mute ALL other videos first
+                videos.forEach(otherVideo => {
+                    if (otherVideo !== video) {
+                        if (!otherVideo.paused) {
+                            otherVideo.pause();
+                        }
+                        otherVideo.muted = true; // Mute all other videos
+                        console.log('Paused and muted other video:', otherVideo.dataset.reelId);
+                    }
+                });
+                
+                // Play the current video with sound ENABLED
+                if (video.paused) {
+                    video.muted = false; // ENABLE SOUND for this video
+                    video.volume = 1.0; // Ensure full volume
+                    video.play().catch(e => {
+                        console.log('Autoplay with sound was prevented, trying again:', e);
+                        // If browser blocks autoplay with sound, try muted first then unmute
+                        video.muted = true;
+                        video.play().then(() => {
+                            // Unmute after successful play
+                            setTimeout(() => {
+                                video.muted = false;
+                                video.volume = 1.0;
+                            }, 100);
+                        }).catch(err => {
+                            console.log('Autoplay failed completely:', err);
+                        });
+                    });
+                    console.log('Playing video with SOUND ENABLED:', video.dataset.reelId);
+                } else {
+                    // Video is already playing, just unmute it
+                    video.muted = false;
+                    video.volume = 1.0;
+                }
+            } else {
+                // Video is out of view, pause it
+                if (!video.paused) {
+                    video.pause();
+                    video.muted = true;
+                    console.log('Paused video out of view:', video.dataset.reelId);
+                }
+            }
+        });
+    }, {
+        threshold: 0.7 // 70% visible for reels feed (more strict)
+    });
+    
+    // Set up all videos
+    videos.forEach(video => {
+        videoObserver.observe(video);
+        
+        // Enhanced controls management with better reliability
+        let controlsTimer;
+        const videoContainer = video.closest('.video-container');
+        
+        // Show controls function
+        const showControls = () => {
+            video.classList.add('force-show-controls');
+            clearTimeout(controlsTimer);
+        };
+        
+        // Hide controls after delay
+        const hideControlsAfterDelay = () => {
+            controlsTimer = setTimeout(() => {
+                // Check if mouse is still over video container or video
+                const rect = videoContainer.getBoundingClientRect();
+                const mouseX = window.mouseX || 0;
+                const mouseY = window.mouseY || 0;
+                
+                // Only hide if mouse is completely outside the container
+                if (mouseX < rect.left || mouseX > rect.right || 
+                    mouseY < rect.top || mouseY > rect.bottom) {
+                    video.classList.remove('force-show-controls');
+                }
+            }, 2000); // 2 second delay
+        };
+        
+        // Track mouse position globally
+        document.addEventListener('mousemove', (e) => {
+            window.mouseX = e.clientX;
+            window.mouseY = e.clientY;
+        });
+        
+        // Event listeners for the entire video container
+        videoContainer.addEventListener('mouseenter', showControls);
+        videoContainer.addEventListener('mouseleave', hideControlsAfterDelay);
+        
+        // Show controls on video interactions
+        video.addEventListener('play', showControls);
+        video.addEventListener('pause', showControls);
+        video.addEventListener('volumechange', showControls);
+        video.addEventListener('seeking', showControls);
+        video.addEventListener('seeked', showControls);
+        video.addEventListener('loadstart', showControls);
+        video.addEventListener('loadeddata', showControls);
+        
+        // Keep controls visible when interacting with video
+        video.addEventListener('mouseenter', () => {
+            clearTimeout(controlsTimer);
+            showControls();
+        });
+        
+        // Click to toggle play/pause with sound management
+        video.addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const clickY = e.clientY - rect.top;
+            const videoHeight = rect.height;
+            
+            // Only handle click if not in bottom 80px where controls usually are
+            if (clickY < videoHeight - 80) {
+                // Pause and mute all other videos first
+                videos.forEach(otherVideo => {
+                    if (otherVideo !== this) {
+                        if (!otherVideo.paused) {
+                            otherVideo.pause();
+                        }
+                        otherVideo.muted = true;
+                    }
+                });
+                
+                if (this.paused) {
+                    this.muted = false; // ENABLE SOUND when playing
+                    this.volume = 1.0; // Full volume
+                    this.play();
+                } else {
+                    this.pause();
+                    this.muted = true; // Mute when paused
+                }
+            }
+        });
+        
+        // Double-click to toggle mute (but ensure only one video has sound at full volume)
+        video.addEventListener('dblclick', function(e) {
+            // Only handle double-click on video itself
+            if (e.target === this) {
+                if (!this.muted) {
+                    this.muted = true;
+                } else {
+                    // Mute all other videos first
+                    videos.forEach(otherVideo => {
+                        if (otherVideo !== this) {
+                            otherVideo.muted = true;
+                        }
+                    });
+                    this.muted = false;
+                    this.volume = 1.0; // Ensure full volume
+                }
+                console.log('Video', this.muted ? 'muted' : 'unmuted at full volume');
+            }
+        });
+        
+        // Ensure proper looping with sound
+        video.addEventListener('ended', function() {
+            this.currentTime = 0;
+            this.muted = false; // Keep sound on for loop
+            this.play();
+        });
+    });
+    
+    // Keyboard navigation for reels feed
+    document.addEventListener('keydown', function(e) {
+        const currentVideo = document.querySelector('.reel-video:not([hidden])');
+        if (!currentVideo) return;
+        
+        switch(e.code) {
+            case 'Space':
+                e.preventDefault();
+                if (currentVideo.paused) {
+                    currentVideo.play();
+                } else {
+                    currentVideo.pause();
+                }
+                break;
+            case 'KeyM':
+                e.preventDefault();
+                currentVideo.muted = !currentVideo.muted;
+                break;
+        }
+    });
+});
+</script>
+
+<!-- Include Reel Upload Modal -->
+{% include 'partials/reel_upload_modal.html' %}
+
+<!-- Include Camera Recording Modal -->
+{% include 'partials/camera_recording_modal.html' %}
+
+{% endblock %}

@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
+from django.urls import reverse
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -149,25 +150,41 @@ def create_post(request):
         })
 
 
-@login_required
 def post_detail(request, post_id):
     """View a single post with analytics tracking"""
     try:
         post = Post.objects.select_related('author', 'business').prefetch_related(
-            'hashtags', 'media_files', 'comments__user', 'likes__user'
+            'hashtags', 'media_files', 'comments__author', 'likes__user'
         ).get(id=post_id, is_active=True)
         
-        # Check privacy permissions
-        if post.privacy == 'private' and post.author != request.user:
+        # Check privacy permissions (allow public access to public posts)
+        can_view = False
+        if post.privacy == 'public':
+            can_view = True
+        elif request.user.is_authenticated:
+            if post.privacy == 'private':
+                can_view = (post.author == request.user)
+            elif post.privacy == 'followers':
+                if post.author == request.user:
+                    can_view = True
+                else:
+                    # Check if user follows the author
+                    from interactions.models import Follow
+                    can_view = Follow.objects.filter(
+                        follower=request.user, following=post.author
+                    ).exists()
+        else:
+            can_view = False
+
+        if not can_view:
+            # If not authenticated, send to login with return
+            if not request.user.is_authenticated:
+                return redirect(f"{reverse('accounts:login')}?next={request.path}")
+            # Authenticated but unauthorized
             return redirect('accounts:feed')
-        elif post.privacy == 'followers':
-            # Check if user follows the author
-            from interactions.models import Follow
-            if not Follow.objects.filter(follower=request.user, following=post.author).exists() and post.author != request.user:
-                return redirect('accounts:feed')
         
         # Track view activity
-        if hasattr(request, 'user_session') and post.author != request.user:
+        if request.user.is_authenticated and hasattr(request, 'user_session') and post.author != request.user:
             UserActivity.objects.create(
                 user=request.user,
                 session=request.user_session,
@@ -468,3 +485,166 @@ def get_client_ip(request):
     else:
         ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
     return ip
+
+
+# CRUD API Endpoints for Posts and Reels
+
+@login_required
+def get_post(request, post_id):
+    """Get post data for editing"""
+    try:
+        post = Post.objects.get(id=post_id, author=request.user)
+        data = {
+            'id': str(post.id),
+            'content': post.content,
+            'hashtags': [{'name': h.name} for h in post.hashtags.all()],
+            'privacy': post.privacy,
+        }
+        return JsonResponse(data)
+    except Post.DoesNotExist:
+        return JsonResponse({'error': 'Post not found'}, status=404)
+
+
+@login_required
+def get_reel(request, reel_id):
+    """Get reel data for editing"""
+    try:
+        reel = Reel.objects.get(id=reel_id, author=request.user)
+        data = {
+            'id': str(reel.id),
+            'title': reel.title,
+            'hashtags': [{'name': h.name} for h in reel.hashtags.all()],
+        }
+        return JsonResponse(data)
+    except Reel.DoesNotExist:
+        return JsonResponse({'error': 'Reel not found'}, status=404)
+
+
+@login_required
+def update_post(request, post_id):
+    """Update an existing post"""
+    if request.method != 'PUT':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    try:
+        post = Post.objects.get(id=post_id, author=request.user)
+        
+        data = json.loads(request.body)
+        content = data.get('content', '').strip()
+        hashtags_text = data.get('hashtags_text', '').strip()
+        
+        if not content:
+            return JsonResponse({'success': False, 'message': 'Content is required'})
+        
+        # Update post content
+        post.content = content
+        post.save()
+        
+        # Update hashtags
+        if hashtags_text:
+            # Parse hashtags
+            import re
+            hashtag_list = re.split(r'[,\s]+', hashtags_text.lower())
+            hashtag_list = [tag.strip().lstrip('#') for tag in hashtag_list if tag.strip()]
+            hashtag_list = hashtag_list[:10]  # Limit to 10 hashtags
+            
+            # Clear existing hashtags and add new ones
+            post.hashtags.clear()
+            for tag_name in hashtag_list:
+                if tag_name:
+                    hashtag, created = HashTag.objects.get_or_create(name=tag_name)
+                    if created or not hashtag.is_trending:
+                        hashtag.usage_count += 1
+                        hashtag.save()
+                    post.hashtags.add(hashtag)
+        else:
+            post.hashtags.clear()
+        
+        return JsonResponse({'success': True, 'message': 'Post updated successfully'})
+        
+    except Post.DoesNotExist:
+        return JsonResponse({'error': 'Post not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+
+@login_required
+def update_reel(request, reel_id):
+    """Update an existing reel"""
+    if request.method != 'PUT':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    try:
+        reel = Reel.objects.get(id=reel_id, author=request.user)
+        
+        data = json.loads(request.body)
+        title = data.get('title', '').strip()
+        hashtags_text = data.get('hashtags_text', '').strip()
+        
+        if not title:
+            return JsonResponse({'success': False, 'message': 'Title is required'})
+        
+        # Update reel title
+        reel.title = title
+        reel.save()
+        
+        # Update hashtags
+        if hashtags_text:
+            # Parse hashtags
+            import re
+            hashtag_list = re.split(r'[,\s]+', hashtags_text.lower())
+            hashtag_list = [tag.strip().lstrip('#') for tag in hashtag_list if tag.strip()]
+            hashtag_list = hashtag_list[:10]  # Limit to 10 hashtags
+            
+            # Clear existing hashtags and add new ones
+            reel.hashtags.clear()
+            for tag_name in hashtag_list:
+                if tag_name:
+                    hashtag, created = HashTag.objects.get_or_create(name=tag_name)
+                    if created or not hashtag.is_trending:
+                        hashtag.usage_count += 1
+                        hashtag.save()
+                    reel.hashtags.add(hashtag)
+        else:
+            reel.hashtags.clear()
+        
+        return JsonResponse({'success': True, 'message': 'Reel updated successfully'})
+        
+    except Reel.DoesNotExist:
+        return JsonResponse({'error': 'Reel not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+
+@login_required
+def delete_post(request, post_id):
+    """Delete a post"""
+    if request.method != 'DELETE':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    try:
+        post = Post.objects.get(id=post_id, author=request.user)
+        post.delete()
+        return JsonResponse({'success': True, 'message': 'Post deleted successfully'})
+        
+    except Post.DoesNotExist:
+        return JsonResponse({'error': 'Post not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+
+@login_required
+def delete_reel(request, reel_id):
+    """Delete a reel"""
+    if request.method != 'DELETE':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    
+    try:
+        reel = Reel.objects.get(id=reel_id, author=request.user)
+        reel.delete()
+        return JsonResponse({'success': True, 'message': 'Reel deleted successfully'})
+        
+    except Reel.DoesNotExist:
+        return JsonResponse({'error': 'Reel not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)

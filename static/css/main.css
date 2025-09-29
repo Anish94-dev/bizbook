@@ -475,6 +475,63 @@
     }
 }
 
+/* Reaction Icons Styling */
+.reaction-icon {
+    @apply inline-block align-middle;
+    vertical-align: middle;
+    display: inline-block;
+    line-height: 1;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.reaction-icon img {
+    @apply inline-block align-middle;
+    vertical-align: middle;
+    display: inline-block;
+    object-fit: contain;
+    max-width: 100%;
+    height: auto;
+}
+
+.reaction-icon span {
+    @apply inline-block align-middle;
+    vertical-align: middle;
+    display: inline-block;
+    line-height: 1;
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Android Emoji', sans-serif;
+}
+
+/* Engagement Button Improvements */
+.engagement-btn {
+    @apply transition-all duration-200;
+}
+
+.engagement-btn .reaction-icon {
+    @apply mr-2;
+    margin-right: 0.5rem;
+}
+
+.engagement-btn.has-reaction .like-icon {
+    display: none !important;
+}
+
+/* Animation for floating emoji */
+@keyframes heartFloat {
+    0% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0) scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-30px) scale(1.2);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-50px) scale(0.8);
+    }
+}
+
 .focus-visible:focus {
     @apply outline-2 outline-primary-600 outline-offset-2;
 }

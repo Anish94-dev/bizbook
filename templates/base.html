@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="BIZBOOK - Professional Business Social Platform">
     <meta name="keywords" content="business, social, networking, advertisement, reels">
+    <!-- Expose CSRF token for JS (used by engagement/comment APIs) -->
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}BIZBOOK - Professional Business Platform{% endblock %}</title>
     
     <!-- Fonts -->
@@ -17,8 +19,11 @@
     <!-- CSS Framework -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        // Tailwind configuration: enforce class-based dark mode so system dark preference doesn't override toggle
         tailwind.config = {
-            extend: {
+            darkMode: 'class',
+            theme: {
+                extend: {
                     colors: {
                         primary: {
                             50: '#eff6ff',
@@ -46,178 +51,365 @@
                         }
                     },
                     fontFamily: {
-                        'inter': ['Inter', 'sans-serif'],
+                        inter: ['Inter', 'sans-serif'],
                     },
-                    animation: {
-                        'fade-in': 'fadeIn 0.5s ease-in-out',
-                        'slide-up': 'slideUp 0.3s ease-out',
-                        'pulse-slow': 'pulse 3s infinite',
+                    boxShadow: {
+                        soft: '0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 10px 20px -2px rgba(0, 0, 0, 0.04)',
+                        nav: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
                     }
                 }
             }
-        }
+        };
     </script>
+    
+    <!-- Professional Navigation Styles -->
+    <style>
+        .nav-pill {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-pill::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .nav-pill:hover::before {
+            left: 100%;
+        }
+        
+        .logo-glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .nav-container {
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.95);
+        }
+        
+        .professional-nav {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border: 1px solid rgba(203, 213, 225, 0.3);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Dark Mode Styles - Comprehensive Coverage */
+        .dark {
+            color-scheme: dark;
+        }
+        
+        .dark body {
+            background-color: #0f172a !important;
+            color: #f1f5f9 !important;
+        }
+        
+        .dark .nav-container {
+            background-color: rgba(15, 23, 42, 0.95) !important;
+            border-color: rgba(71, 85, 105, 0.3) !important;
+        }
+        
+        .dark .professional-nav {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+            border-color: rgba(71, 85, 105, 0.3) !important;
+        }
+        
+        .dark .nav-pill {
+            color: #cbd5e1 !important;
+        }
+        
+        .dark .nav-pill:hover {
+            background-color: rgba(30, 41, 59, 0.8) !important;
+            color: #3b82f6 !important;
+        }
+        
+        .dark .nav-pill.bg-blue-500 {
+            background-color: #1e40af !important;
+            color: #ffffff !important;
+        }
+        
+        /* Dark mode for cards, posts, and content */
+        .dark .bg-white {
+            background-color: #1e293b !important;
+            color: #f1f5f9 !important;
+        }
+        
+        .dark .text-gray-900,
+        .dark .text-gray-800,
+        .dark .text-gray-700 {
+            color: #f1f5f9 !important;
+        }
+        
+        .dark .text-gray-600,
+        .dark .text-gray-500 {
+            color: #cbd5e1 !important;
+        }
+        
+        .dark .text-gray-400 {
+            color: #94a3b8 !important;
+        }
+        
+        .dark .border-gray-200,
+        .dark .border-gray-100 {
+            border-color: transparent !important;
+        }
+        
+        /* Remove all borders on posts and cards in dark mode */
+        .dark .border,
+        .dark .border-t,
+        .dark .border-b,
+        .dark .border-l,
+        .dark .border-r {
+            border-color: transparent !important;
+        }
+        
+        .dark .ring-1,
+        .dark .ring-2,
+        .dark .ring {
+            ring-color: transparent !important;
+        }
+        
+        /* Comprehensive border removal for all elements in dark mode */
+        .dark * {
+            border-color: transparent !important;
+        }
+        
+        /* Specifically target post containers and cards */
+        .dark .rounded-lg,
+        .dark .rounded,
+        .dark .rounded-md,
+        .dark .rounded-xl,
+        .dark .shadow-lg,
+        .dark .shadow-md,
+        .dark .shadow-sm,
+        .dark .bg-white {
+            border: none !important;
+            border-color: transparent !important;
+        }
+        
+        /* Remove any white/light colored borders */
+        .dark .border-white,
+        .dark .border-gray-50,
+        .dark .border-gray-100,
+        .dark .border-gray-200,
+        .dark .border-gray-300 {
+            border-color: transparent !important;
+        }
+        
+        .dark .bg-gray-50,
+        .dark .bg-gray-100 {
+            background-color: #374151 !important;
+        }
+        
+        .dark .hover\:bg-gray-50:hover,
+        .dark .hover\:bg-gray-100:hover {
+            background-color: #4b5563 !important;
+        }
+        
+        /* Dark mode for buttons and interactive elements */
+        .dark button,
+        .dark a {
+            color: #cbd5e1;
+        }
+        
+        .dark button:hover,
+        .dark a:hover {
+            color: #3b82f6;
+        }
+        
+        /* Dark mode for forms and inputs */
+        .dark input,
+        .dark textarea,
+        .dark select {
+            background-color: #374151 !important;
+            border-color: #4b5563 !important;
+            color: #f1f5f9 !important;
+        }
+        
+        .dark input::placeholder,
+        .dark textarea::placeholder {
+            color: #9ca3af !important;
+        }
+        
+        /* Dark mode search bar styling */
+        .dark input[type="text"] {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+            color: #f1f5f9 !important;
+        }
+        
+        .dark input[type="text"]:focus {
+            ring-color: #3b82f6 !important;
+            border-color: #3b82f6 !important;
+        }
+        
+        /* Dark mode for dropdowns and modals */
+        .dark .dropdown-item:hover {
+            background-color: #374151 !important;
+            color: #3b82f6 !important;
+        }
+        
+        .dark .shadow-lg,
+        .dark .shadow-md,
+        .dark .shadow-sm {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2) !important;
+        }
+    </style>
     
     <!-- Custom CSS -->
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
     
     {% block extra_css %}{% endblock %}
+    <!-- Global Theme Overrides: unify light/dark styling across all pages -->
+    <style id="theme-overrides">
+        /* CSS Variables */
+        :root {
+            --page-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --muted-bg: #f1f5f9;
+            --soft-bg: #eef2f6;
+            --border-color: #e2e8f0;
+            --border-color-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+        }
+        html.dark {
+            --page-bg: #0f172a;
+            --card-bg: #1e293b;
+            --muted-bg: #263548;
+            --soft-bg: #1b2532;
+            --border-color: #334155;
+            --border-color-strong: #475569;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+        }
+        body { background: var(--page-bg); color: var(--text-primary); }
+        /* Card / panel normalization */
+        .theme-card,
+        .card,
+        .panel,
+        .feed-card,
+        .post-card,
+        .bg-white { background-color: var(--card-bg); transition: background-color .25s, border-color .25s, color .25s; }
+        /* Muted sections (sidebars, subtle areas) */
+        .muted-surface, .bg-gray-50, .bg-gray-100 { background-color: var(--muted-bg) !important; }
+        html.dark .shadow, html.dark .shadow-md, html.dark .shadow-lg { box-shadow: 0 4px 16px -4px rgba(0,0,0,.55),0 2px 6px -1px rgba(0,0,0,.4)!important; }
+        /* Restore borders removed by earlier broad dark mode rules */
+        html.dark * { border-color: var(--border-color); }
+        html.dark .border, html.dark .border-b, html.dark .border-t, html.dark .border-l, html.dark .border-r { border-color: var(--border-color) !important; }
+        html.dark hr { border-color: var(--border-color-strong); }
+        /* Inputs */
+        input, textarea, select { background: var(--card-bg); border:1px solid var(--border-color); color: var(--text-primary); }
+        input::placeholder, textarea::placeholder { color: var(--text-muted); }
+        html.dark input, html.dark textarea, html.dark select { background: #1e293b; }
+        /* Typography */
+        .text-gray-900, .text-gray-800, .text-gray-700 { color: var(--text-primary) !important; }
+        .text-gray-600, .text-gray-500 { color: var(--text-secondary) !important; }
+        .text-gray-400, .text-gray-300 { color: var(--text-muted) !important; }
+        html.dark a:not(.no-theme), html.dark button:not(.no-theme) { color: var(--text-secondary); }
+        html.dark a:hover:not(.no-theme), html.dark button:hover:not(.no-theme) { color: #60a5fa; }
+        /* Footer */
+        footer { background: var(--card-bg); border-top:1px solid var(--border-color); }
+        footer a { transition: color .2s; }
+        /* Chat & dropdown surfaces */
+        #chatDropdown, #user-menu { background: var(--card-bg); backdrop-filter: blur(8px); }
+        html.dark #chatDropdown, html.dark #user-menu { border:1px solid var(--border-color); }
+        /* Navigation right actions */
+        .nav-action { color: var(--text-secondary); }
+        .nav-action:hover { background: var(--muted-bg); color:#1d4ed8; }
+        html.dark .nav-action:hover { background:#1f2937; color:#60a5fa; }
+        /* Smooth mode transition */
+        html { transition: background-color .3s; }
+        body, body * { transition: background-color .3s, color .3s, border-color .3s; }
+        /* Prevent over-darkening of gradient brand areas */
+        html.dark .professional-nav { background: linear-gradient(135deg,#1e293b 0%,#334155 100%) !important; }
+        /* Ensure search dropdown adapts */
+        #searchResults { background: var(--card-bg); border:1px solid var(--border-color); }
+        html.dark #searchResults a:hover { background:#243249; }
+    </style>
 </head>
 <body class="font-inter bg-gray-50 antialiased">
     <!-- Navigation -->
-    <nav class="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
-                <!-- Logo -->
-                <div class="flex items-center">
-                    <a href="{% url 'home' %}" class="flex items-center space-x-2">
-                        <div class="w-8 h-8 bg-gradient-to-r from-primary-500 to-primary-600 rounded-lg flex items-center justify-center">
-                            <span class="text-white font-bold text-sm">B</span>
+    <nav class="nav-container shadow-nav border-b border-gray-200 sticky top-0 z-50 relative">
+    <div class="w-full px-4">
+            <div class="flex items-center h-16 relative">
+                <!-- Logo - Fixed Left -->
+        <div class="flex items-center space-x-6">
+                    <a href="{% url 'home' %}" class="flex items-center space-x-3 group">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 via-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg logo-glow group-hover:scale-105 transition-transform duration-200">
+                            <span class="text-white font-bold text-lg">B</span>
                         </div>
-                        <span class="font-bold text-xl text-gray-900">BIZBOOK</span>
+                        <span class="font-bold text-2xl bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent tracking-tight">BIZBOOK</span>
                     </a>
-                </div>
-
-                <!-- Search Bar -->
-                <div class="hidden md:block flex-1 max-w-lg mx-8">
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i data-feather="search" class="h-5 w-5 text-gray-400"></i>
-                        </div>
-                        <input type="text" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-full leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Search businesses, people, content...">
+                    
+                    <!-- Search Bar - After BIZBOOK text -->
+                    <div class="hidden md:block">
+                        <form action="{% url 'business:directory' %}" method="get" class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i data-feather="search" class="h-4 w-4 text-gray-400"></i>
+                            </div>
+                            <input type="text" name="search" value="{{ request.GET.search }}" 
+                                   id="globalSearch"
+                                   class="block w-64 pl-10 pr-12 py-2 border border-gray-200 rounded-full bg-gray-50 text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" 
+                                   placeholder="Search businesses, services..." 
+                                   autocomplete="off">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <button type="submit" class="p-1 rounded-full hover:bg-gray-200 transition-colors">
+                                    <i data-feather="arrow-right" class="h-4 w-4 text-gray-600"></i>
+                                </button>
+                            </div>
+                            <!-- Search Results Dropdown -->
+                            <div id="searchResults" class="hidden absolute top-full mt-1 w-full bg-white rounded-lg shadow-lg border border-gray-200 max-h-80 overflow-y-auto z-50">
+                                <!-- Results will be populated here -->
+                            </div>
+                        </form>
                     </div>
                 </div>
 
-                <!-- Navigation Links -->
-                <div class="hidden md:flex items-center space-x-8">
-                    {% if user.is_authenticated %}
-                    <a href="{% url 'accounts:feed' %}" class="text-gray-700 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-lg">
-                        <i data-feather="home" class="h-5 w-5 inline mr-1"></i>
-                        Home
-                    </a>
-                    {% else %}
-                    <a href="{% url 'home' %}" class="text-gray-700 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-lg">
-                        <i data-feather="home" class="h-5 w-5 inline mr-1"></i>
-                        Home
-                    </a>
-                    {% endif %}
-                    <a href="{% url 'accounts:discover' %}" class="text-gray-700 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-lg">
-                        <i data-feather="compass" class="h-5 w-5 inline mr-1"></i>
-                        Discover
-                    </a>
-                    {% if user.is_authenticated and user.user_type == 'business' %}
-                    <a href="/business/dashboard/" class="text-gray-700 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-lg">
-                        <i data-feather="briefcase" class="h-5 w-5 inline mr-1"></i>
-                        Business Dashboard
-                    </a>
-                    {% endif %}
+                <!-- Professional Navigation Menu - Absolutely Centered -->
+                <div class="absolute left-1/2 transform -translate-x-1/2">
+                    <div class="hidden md:flex items-center professional-nav rounded-full px-2 py-1">
+                        {% if user.is_authenticated %}
+                        <a href="{% url 'accounts:feed' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 {% if request.resolver_match.url_name == 'feed' %}bg-blue-500 text-white shadow-lg transform scale-105{% else %}text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md hover:scale-102{% endif %}">
+                            <i data-feather="home" class="h-4 w-4"></i>
+                            <span>Home</span>
+                        </a>
+                        <a href="{% url 'accounts:following_feed' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 {% if request.resolver_match.url_name == 'following_feed' %}bg-blue-500 text-white shadow-lg transform scale-105{% else %}text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md hover:scale-102{% endif %}">
+                            <i data-feather="users" class="h-4 w-4"></i>
+                            <span>Following</span>
+                        </a>
+                        <a href="{% url 'content:reels_feed' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 {% if request.resolver_match.url_name == 'reels_feed' %}bg-blue-500 text-white shadow-lg transform scale-105{% else %}text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md hover:scale-102{% endif %}">
+                            <i data-feather="video" class="h-4 w-4"></i>
+                            <span>Reels</span>
+                        </a>
+                        <a href="{% url 'business:directory' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 {% if 'business' in request.resolver_match.namespace %}bg-blue-500 text-white shadow-lg transform scale-105{% else %}text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md hover:scale-102{% endif %}">
+                            <i data-feather="compass" class="h-4 w-4"></i>
+                            <span>Discover Business</span>
+                        </a>
+                        {% else %}
+                        <a href="{% url 'home' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md">
+                            <i data-feather="home" class="h-4 w-4"></i>
+                            <span>Home</span>
+                        </a>
+                        <a href="{% url 'content:reels_feed' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md">
+                            <i data-feather="video" class="h-4 w-4"></i>
+                            <span>Reels</span>
+                        </a>
+                        <a href="{% url 'business:directory' %}" class="nav-pill flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 text-gray-700 hover:bg-white hover:text-blue-600 hover:shadow-md">
+                            <i data-feather="compass" class="h-4 w-4"></i>
+                            <span>Discover Business</span>
+                        </a>
+                        {% endif %}
+                    </div>
                 </div>
-
-                <!-- User Menu -->
-                <div class="flex items-center space-x-4">
-                    {% if user.is_authenticated %}
-                        <!-- Messages -->
-                        <button class="relative text-gray-700 hover:text-indigo-600 hover:bg-indigo-50 px-3 py-2 text-sm font-medium transition-all duration-200 rounded-lg">
-                            <i data-feather="message-circle" class="h-5 w-5 inline mr-1"></i>
-                            Chat
-                        </button>
-
-                        <!-- Notifications -->
-                        <button class="relative p-2 text-gray-400 hover:text-gray-500 transition-colors">
-                            <i data-feather="bell" class="h-6 w-6"></i>
-                            <span class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-400 ring-2 ring-white"></span>
-                        </button>
-
-                        <!-- Profile Dropdown Menu -->
-                        <div class="relative">
-                            <button type="button" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 hover:bg-gray-100 px-2 py-1 transition-colors" id="user-menu-button" aria-expanded="false" aria-haspopup="true">
-                                {% if user.profile_picture %}
-                                    <img class="h-8 w-8 rounded-full object-cover" src="{{ user.profile_picture.url }}" alt="{{ user.full_name }}">
-                                {% else %}
-                                    <div class="h-8 w-8 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 flex items-center justify-center">
-                                        <span class="text-white text-sm font-medium">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
-                                    </div>
-                                {% endif %}
-                                <span class="hidden md:block text-gray-700 font-medium">{{ user.first_name }}</span>
-                                <i data-feather="chevron-down" class="h-4 w-4 text-gray-400"></i>
-                            </button>
-
-                            <!-- Dropdown menu -->
-                            <div class="hidden absolute right-0 mt-2 w-56 rounded-lg shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50 user-dropdown" id="user-menu" role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button">
-                                <div class="py-2">
-                                    <!-- User Info Header -->
-                                    <div class="px-4 py-2 border-b border-gray-100">
-                                        <p class="text-sm font-medium text-gray-900">{{ user.get_full_name }}</p>
-                                        <p class="text-sm text-gray-500">@{{ user.username }}</p>
-                                        {% if user.user_type == 'business' %}
-                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 mt-1">
-                                                <i data-feather="briefcase" class="h-3 w-3 mr-1"></i>
-                                                Business Account
-                                            </span>
-                                        {% else %}
-                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 mt-1">
-                                                <i data-feather="user" class="h-3 w-3 mr-1"></i>
-                                                Personal Account
-                                            </span>
-                                        {% endif %}
-                                    </div>
-                                    
-                                    <!-- Menu Items -->
-                                    <div class="py-1">
-                                        <!-- View Profile -->
-                                        <a href="{% url 'accounts:profile' user.username %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
-                                            <i data-feather="user" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
-                                            View Profile
-                                        </a>
-
-                                        <!-- Edit Profile -->
-                                        <a href="#" onclick="openProfileEditModal(event)" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
-                                            <i data-feather="edit-3" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
-                                            Edit Profile
-                                        </a>
-
-                                        <!-- Dashboard -->
-                                        {% if user.user_type == 'business' %}
-                                            <a href="{% url 'business_dashboard:dashboard' %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
-                                                <i data-feather="bar-chart-2" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
-                                                Business Dashboard
-                                            </a>
-                                        {% else %}
-                                            <a href="{% url 'dashboard:dashboard' %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
-                                                <i data-feather="grid" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
-                                                Dashboard
-                                            </a>
-                                        {% endif %}
-
-                                        <!-- Settings -->
-                                        <a href="#" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
-                                            <i data-feather="settings" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
-                                            Settings
-                                        </a>
-                                    </div>
-
-                                    <!-- Divider -->
-                                    <div class="border-t border-gray-100"></div>
-
-                                    <!-- Logout -->
-                                    <div class="py-1">
-                                        <a href="{% url 'accounts:logout' %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-red-700 hover:bg-red-50 hover:text-red-800 transition-colors" role="menuitem">
-                                            <i data-feather="log-out" class="h-4 w-4 mr-3 text-red-500 group-hover:text-red-600"></i>
-                                            Logout
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    {% else %}
-                        <a href="{% url 'accounts:login' %}" class="text-gray-700 hover:text-primary-600 px-3 py-2 text-sm font-medium transition-colors">
-                            Sign In
-                        </a>
-                        <a href="{% url 'accounts:register' %}" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                            Get Started
-                        </a>
-                    {% endif %}
 
                     <!-- Mobile menu button -->
                     <button class="md:hidden inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500">
@@ -227,6 +419,173 @@
             </div>
         </div>
     </nav>
+    <!-- Right-side global actions pinned to viewport edge -->
+    <div class="fixed right-2 sm:right-4 lg:right-6 xl:right-8 top-0 h-16 flex items-center space-x-4 pr-2 sm:pr-4 z-50 whitespace-nowrap">
+        {% if user.is_authenticated %}
+            <!-- Business Dashboard -->
+            {% if user.user_type == 'business' %}
+            <a href="{% url 'business_dashboard:dashboard' %}" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium text-gray-200 hover:bg-gray-800 hover:text-blue-400 transition-all duration-200 whitespace-nowrap">
+                <i data-feather="briefcase" class="h-4 w-4"></i>
+                <span>Business Dashboard</span>
+            </a>
+            {% endif %}
+
+            <!-- Chat -->
+            <button onclick="toggleChatDropdown()" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium text-gray-200 hover:bg-gray-800 hover:text-blue-400 transition-all duration-200 relative whitespace-nowrap">
+                <i data-feather="message-circle" class="h-4 w-4"></i>
+                <span>Chat</span>
+                <span class="absolute -top-1 -right-1 block h-4 w-4 rounded-full bg-blue-500 text-white text-xs flex items-center justify-center" id="chatNotificationBadge" style="display: none;">0</span>
+            </button>
+
+            <!-- Notifications -->
+            <button class="flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium text-gray-200 hover:bg-gray-800 hover:text-blue-400 transition-all duration-200 relative">
+                <i data-feather="bell" class="h-4 w-4"></i>
+                <span class="absolute top-1 right-1 block h-2 w-2 rounded-full bg-red-500 ring-1 ring-white"></span>
+                <span>Alerts</span>
+            </button>
+
+            <!-- Profile Dropdown -->
+            <div class="relative">
+                <button type="button" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium text-gray-200 hover:bg-gray-800 hover:text-blue-400 transition-all duration-200" id="user-menu-button" aria-expanded="false" aria-haspopup="true">
+                    {% if user.profile_picture %}
+                        <img class="h-6 w-6 rounded-full object-cover ring-1 ring-gray-700" src="{{ user.profile_picture.url }}" alt="{{ user.full_name }}">
+                    {% else %}
+                        <div class="h-6 w-6 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center ring-1 ring-gray-700">
+                            <span class="text-white text-xs font-bold">{{ user.first_name.0 }}{{ user.last_name.0 }}</span>
+                        </div>
+                    {% endif %}
+                    <span class="text-gray-200 font-medium">{{ user.first_name }}</span>
+                    <i data-feather="chevron-down" class="h-3 w-3 text-gray-400"></i>
+                </button>
+                <!-- Dropdown menu -->
+                <div class="hidden absolute right-0 mt-2 w-56 rounded-lg shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none z-50 user-dropdown" id="user-menu" role="menu" aria-orientation="vertical" aria-labelledby="user-menu-button">
+                    <div class="py-2">
+                        <!-- User Info Header -->
+                        <div class="px-4 py-2 border-b border-gray-100">
+                            <p class="text-sm font-medium text-gray-900">{{ user.get_full_name }}</p>
+                            <p class="text-sm text-gray-500">@{{ user.username }}</p>
+                            {% if user.user_type == 'business' %}
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 mt-1">
+                                    <i data-feather="briefcase" class="h-3 w-3 mr-1"></i>
+                                    Business Account
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 mt-1">
+                                    <i data-feather="user" class="h-3 w-3 mr-1"></i>
+                                    Basic Account
+                                </span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Menu Items -->
+                        <div class="py-1">
+                            <!-- View Profile -->
+                            <a href="{% url 'accounts:profile' user.username %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
+                                <i data-feather="user" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
+                                View Profile
+                            </a>
+
+                            <!-- Edit Profile -->
+                            <a href="#" onclick="openProfileEditModal(event)" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
+                                <i data-feather="edit-3" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
+                                Edit Profile
+                            </a>
+
+                            <!-- Dashboard -->
+                            {% if user.user_type == 'business' %}
+                                <a href="{% url 'business_dashboard:dashboard' %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
+                                    <i data-feather="bar-chart-2" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
+                                    Business Dashboard
+                                </a>
+                            {% else %}
+                                <a href="{% url 'dashboard:dashboard' %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
+                                    <i data-feather="grid" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
+                                    Dashboard
+                                </a>
+                            {% endif %}
+
+                            <!-- Settings -->
+                            <a href="#" class="dropdown-item group flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors" role="menuitem">
+                                <i data-feather="settings" class="h-4 w-4 mr-3 text-gray-400 group-hover:text-indigo-500"></i>
+                                Settings
+                            </a>
+                        </div>
+
+                        <!-- Divider -->
+                        <div class="border-t border-gray-100"></div>
+
+                        <!-- Logout -->
+                        <div class="py-1">
+                            <a href="{% url 'accounts:logout' %}" class="dropdown-item group flex items-center px-4 py-2 text-sm text-red-700 hover:bg-red-50 hover:text-red-800 transition-colors" role="menuitem">
+                                <i data-feather="log-out" class="h-4 w-4 mr-3 text-red-500 group-hover:text-red-600"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dark Mode Toggle -->
+            <button id="darkModeToggle" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium text-gray-200 hover:bg-gray-800 hover:text-blue-400 transition-all duration-200 relative" title="Toggle Dark Mode">
+                <i data-feather="moon" class="h-4 w-4 dark-mode-icon"></i>
+                <i data-feather="sun" class="h-4 w-4 light-mode-icon hidden"></i>
+                <span>Dark Mode</span>
+            </button>
+        {% else %}
+            <a href="{% url 'accounts:login' %}" class="text-gray-200 hover:text-primary-300 px-3 py-2 text-sm font-medium transition-colors">
+                Sign In
+            </a>
+            <a href="{% url 'accounts:register' %}" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                Get Started
+            </a>
+        {% endif %}
+    </div>
+
+    <!-- Chat Dropdown Modal -->
+    {% if user.is_authenticated %}
+    <div id="chatDropdown" class="fixed top-16 right-4 w-80 h-96 bg-white rounded-lg shadow-2xl border border-gray-200 z-50 hidden transition-all duration-200">
+        <div class="flex flex-col h-full">
+            <!-- Chat Header -->
+            <div class="p-4 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-purple-600 rounded-t-lg">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-white font-semibold">Messages</h3>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="expandChatDropdown()" class="text-white hover:text-gray-200 transition-colors" title="Expand chat">
+                            <i data-feather="maximize-2" class="h-4 w-4"></i>
+                        </button>
+                        <button onclick="toggleChatDropdown()" class="text-white hover:text-gray-200 transition-colors">
+                            <i data-feather="x" class="h-4 w-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conversations List -->
+            <div class="flex-1 overflow-hidden">
+                <div id="chatConversationsList" class="h-full overflow-y-auto p-2">
+                    <div class="text-center text-gray-500 text-sm py-8">
+                        <i data-feather="message-circle" class="h-8 w-8 mx-auto mb-2 text-gray-400"></i>
+                        <p>No conversations yet</p>
+                        <p class="text-xs">Start a new conversation!</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="p-3 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+                <div class="flex items-center space-x-2">
+                    <button onclick="startNewConversation()" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-xs font-medium transition-colors">
+                        <i data-feather="plus" class="h-3 w-3 inline mr-1"></i>
+                        New Chat
+                    </button>
+                    <button onclick="openFullChatPage()" class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-2 rounded-lg text-xs font-medium transition-colors">
+                        <i data-feather="external-link" class="h-3 w-3"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Main Content -->
     <main class="min-h-screen">
@@ -292,8 +651,18 @@
         </div>
     </footer>
 
+    <!-- FontAwesome CDN for engagement icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <!-- JavaScript -->
-    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/main.js' %}?v={{ STATIC_VERSION }}"></script>
+    <script src="{% static 'js/engagement.js' %}?v={{ STATIC_VERSION }}"></script>
+    <script>
+        // Initialize engagement system after scripts are loaded
+        document.addEventListener('DOMContentLoaded', function () {
+            try { new BizBookEngagement(); } catch (e) { console.error('Engagement init failed', e); }
+        });
+    </script>
     <script>
         // Initialize app after DOM loaded
         document.addEventListener('DOMContentLoaded', function() {
@@ -308,6 +677,8 @@
                 BizBookApp.init();
                 console.log('✅ BizBookApp initialized');
             }
+            
+            // Engagement system is initialized inside engagement.js on DOMContentLoaded
             
             // Ensure dropdown functionality works
             initializeProfileDropdown();
@@ -368,6 +739,284 @@
             
             console.log('✅ Profile dropdown initialized successfully!');
         }
+        
+        // Chat Dropdown Functions
+        function toggleChatDropdown() {
+            const dropdown = document.getElementById('chatDropdown');
+            const isVisible = !dropdown.classList.contains('hidden');
+            
+            if (isVisible) {
+                dropdown.classList.add('hidden');
+            } else {
+                dropdown.classList.remove('hidden');
+                loadQuickConversations();
+            }
+        }
+        
+        function openFullChat() {
+            // Expand chat dropdown to full size instead of redirecting
+            expandChatDropdown();
+        }
+        
+        function expandChatDropdown() {
+            const dropdown = document.getElementById('chatDropdown');
+            dropdown.classList.remove('w-80', 'h-96');
+            dropdown.classList.add('w-96', 'h-[600px]');
+        }
+        
+        function openFullChatPage() {
+            // Only redirect when explicitly requested
+            window.location.href = '/interactions/chat/';
+        }
+        
+        function startNewConversation() {
+            // Show user search within the dropdown instead of redirecting
+            showUserSearchInDropdown();
+        }
+        
+        function showUserSearchInDropdown() {
+            const conversationsList = document.getElementById('chatConversationsList');
+            conversationsList.innerHTML = `
+                <div class="p-3">
+                    <h4 class="font-semibold text-gray-900 mb-3">Start New Conversation</h4>
+                    <input 
+                        type="text" 
+                        id="userSearchDropdownInput"
+                        placeholder="Search users..."
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    >
+                    <div id="userSearchDropdownResults" class="mt-3 max-h-40 overflow-y-auto"></div>
+                    <div class="flex justify-end mt-3">
+                        <button onclick="loadQuickConversations()" class="text-sm text-gray-600 hover:text-gray-800">
+                            <i data-feather="arrow-left" class="h-3 w-3 inline mr-1"></i>
+                            Back to conversations
+                        </button>
+                    </div>
+                </div>
+            `;
+            feather.replace();
+            
+            // Add search functionality
+            const searchInput = document.getElementById('userSearchDropdownInput');
+            searchInput.addEventListener('input', function() {
+                searchUsersInDropdown(this.value);
+            });
+            searchInput.focus();
+        }
+        
+        function searchUsersInDropdown(query) {
+            if (query.length < 2) {
+                document.getElementById('userSearchDropdownResults').innerHTML = '';
+                return;
+            }
+            
+            // Simulate user search - replace with actual API call
+            const results = document.getElementById('userSearchDropdownResults');
+            results.innerHTML = `
+                <div class="text-center text-gray-500 text-xs py-2">
+                    Searching for "${query}"...
+                </div>
+            `;
+            
+            // You can implement actual user search here
+            setTimeout(() => {
+                results.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center p-2 hover:bg-gray-50 cursor-pointer rounded" onclick="startConversationInDropdown('${query}')">
+                            <div class="w-6 h-6 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                                ${query.charAt(0).toUpperCase()}
+                            </div>
+                            <div class="ml-2 flex-1">
+                                <p class="text-xs font-medium text-gray-900">${query}</p>
+                                <p class="text-xs text-gray-500">Click to start conversation</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }, 500);
+        }
+        
+        function startConversationInDropdown(username) {
+            // Start conversation within the dropdown
+            openConversationInDropdown(username);
+        }
+        
+        function openConversation(username) {
+            // Open conversation within the dropdown instead of redirecting
+            openConversationInDropdown(username);
+        }
+        
+        function openConversationInDropdown(username) {
+            const conversationsList = document.getElementById('chatConversationsList');
+            
+            // Show chat interface within the dropdown
+            conversationsList.innerHTML = `
+                <div class="flex flex-col h-full">
+                    <!-- Chat Header -->
+                    <div class="p-3 border-b border-gray-200 bg-gray-50">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <button onclick="loadQuickConversations()" class="mr-2 text-gray-600 hover:text-gray-800">
+                                    <i data-feather="arrow-left" class="h-4 w-4"></i>
+                                </button>
+                                <div class="w-6 h-6 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold mr-2">
+                                    ${username.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">${username}</p>
+                                    <p class="text-xs text-gray-500">Online</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Messages Area -->
+                    <div class="flex-1 overflow-y-auto p-2" id="dropdownMessages">
+                        <div class="text-center text-gray-500 text-xs py-4">
+                            <p>Start your conversation with ${username}</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Message Input -->
+                    <div class="p-2 border-t border-gray-200">
+                        <div class="flex items-center space-x-2">
+                            <input 
+                                type="text" 
+                                id="dropdownMessageInput"
+                                placeholder="Type a message..."
+                                class="flex-1 px-2 py-1 text-xs border border-gray-300 rounded-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            >
+                            <button onclick="sendDropdownMessage('${username}')" class="bg-blue-500 hover:bg-blue-600 text-white p-1 rounded-full">
+                                <i data-feather="send" class="h-3 w-3"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            feather.replace();
+            
+            // Add enter key support for message input
+            const messageInput = document.getElementById('dropdownMessageInput');
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendDropdownMessage(username);
+                }
+            });
+            
+            // Focus on input and handle pending message
+            messageInput.focus();
+            handlePendingMessageInDropdown();
+        }
+        
+        function sendDropdownMessage(username) {
+            const input = document.getElementById('dropdownMessageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add message to chat
+            const messagesArea = document.getElementById('dropdownMessages');
+            const messageEl = document.createElement('div');
+            messageEl.className = 'mb-2 text-right';
+            messageEl.innerHTML = `
+                <div class="inline-block bg-blue-500 text-white px-2 py-1 rounded-lg text-xs max-w-xs">
+                    ${message}
+                </div>
+                <div class="text-xs text-gray-500 mt-1">${new Date().toLocaleTimeString()}</div>
+            `;
+            
+            messagesArea.appendChild(messageEl);
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+            
+            // Clear input
+            input.value = '';
+            
+            // You can add WebSocket sending logic here
+            console.log(`Sending message to ${username}: ${message}`);
+        }
+        
+        function handlePendingMessageInDropdown() {
+            const pendingMessage = localStorage.getItem('pending_message');
+            if (pendingMessage) {
+                const messageData = JSON.parse(pendingMessage);
+                const messageInput = document.getElementById('dropdownMessageInput');
+                
+                if (messageData.type === 'post_share' && messageData.post_content) {
+                    messageInput.value = `📝 Sharing a post: "${messageData.post_content}"`;
+                }
+                
+                localStorage.removeItem('pending_message');
+            }
+        }
+        
+        function loadQuickConversations() {
+            const conversationsList = document.getElementById('chatConversationsList');
+            conversationsList.innerHTML = '<div class="text-center text-gray-500 text-sm py-4">Loading...</div>';
+            
+            // Simple fetch for recent conversations
+            fetch('/interactions/api/conversations/')
+                .then(response => response.json())
+                .then(conversations => {
+                    if (conversations.length === 0) {
+                        conversationsList.innerHTML = `
+                            <div class="text-center text-gray-500 text-sm py-8">
+                                <i data-feather="message-circle" class="h-8 w-8 mx-auto mb-2 text-gray-400"></i>
+                                <p>No conversations yet</p>
+                                <p class="text-xs">Start a new conversation!</p>
+                            </div>
+                        `;
+                        feather.replace();
+                        return;
+                    }
+                    
+                    let html = '';
+                    conversations.slice(0, 5).forEach(conversation => {
+                        const participant = conversation.participants.find(p => p.user.username !== '{{ user.username }}');
+                        const lastMessage = conversation.last_message || 'No messages yet';
+                        const userName = participant ? participant.user.full_name : 'Unknown User';
+                        const userUsername = participant ? participant.user.username : '';
+                        
+                        html += `
+                            <div class="flex items-center p-2 hover:bg-gray-50 cursor-pointer rounded-lg" onclick="openConversation('${userUsername}')">
+                                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                                    ${userName.charAt(0).toUpperCase()}
+                                </div>
+                                <div class="ml-3 flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-900 truncate">${userName}</p>
+                                    <p class="text-xs text-gray-500 truncate">${lastMessage}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    conversationsList.innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Error loading conversations:', error);
+                    conversationsList.innerHTML = `
+                        <div class="text-center text-red-500 text-sm py-4">
+                            <p>Error loading conversations</p>
+                            <button onclick="loadQuickConversations()" class="text-blue-500 hover:text-blue-700 text-xs mt-1">Retry</button>
+                        </div>
+                    `;
+                });
+        }
+        
+        function openConversation(username) {
+            toggleChatDropdown();
+            window.location.href = `/interactions/chat/?recipient=${username}`;
+        }
+        
+        // Close chat dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const chatDropdown = document.getElementById('chatDropdown');
+            const chatButton = e.target.closest('button[onclick="toggleChatDropdown()"]');
+            
+            if (!chatDropdown.contains(e.target) && !chatButton && !chatDropdown.classList.contains('hidden')) {
+                chatDropdown.classList.add('hidden');
+            }
+        });
     </script>
     
     <!-- Force Dropdown Styles -->
@@ -939,6 +1588,175 @@
                 }
             });
         });
+    </script>
+    
+    <!-- Dark Mode Toggle Script - Applied to All Pages -->
+    <script>
+        // Apply dark mode immediately (before DOM loads) to prevent flash
+        (function() {
+            const isDarkMode = localStorage.getItem('darkMode') === 'true';
+            if (isDarkMode) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            if (!darkModeToggle) return;
+
+            const darkModeIcon = document.querySelector('.dark-mode-icon');
+            const lightModeIcon = document.querySelector('.light-mode-icon');
+            const labelSpan = darkModeToggle.querySelector('span');
+
+            function syncToggleState(force) {
+                const isDark = force !== undefined ? force : document.documentElement.classList.contains('dark');
+                if (isDark) {
+                    darkModeIcon.classList.add('hidden');
+                    lightModeIcon.classList.remove('hidden');
+                    if (labelSpan) labelSpan.textContent = 'Light Mode';
+                } else {
+                    lightModeIcon.classList.add('hidden');
+                    darkModeIcon.classList.remove('hidden');
+                    if (labelSpan) labelSpan.textContent = 'Dark Mode';
+                }
+            }
+
+            // Initial state
+            syncToggleState(localStorage.getItem('darkMode') === 'true');
+
+            darkModeToggle.addEventListener('click', () => {
+                const enabled = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('darkMode', enabled);
+                syncToggleState(enabled);
+                applyDarkModeToAll();
+                if (typeof feather !== 'undefined') feather.replace();
+                if (typeof showNotification === 'function') {
+                    showNotification(enabled ? '🌙 Dark mode enabled' : '☀️ Light mode enabled', 'success');
+                }
+            });
+        });
+        
+        // Global Search Functionality
+        const searchInput = document.getElementById('globalSearch');
+        const searchResults = document.getElementById('searchResults');
+        let searchTimeout;
+        
+        if (searchInput && searchResults) {
+            searchInput.addEventListener('input', function() {
+                const query = this.value.trim();
+                
+                clearTimeout(searchTimeout);
+                
+                if (query.length < 2) {
+                    searchResults.classList.add('hidden');
+                    return;
+                }
+                
+                searchTimeout = setTimeout(() => {
+                    fetch(`/api/business/search/?q=${encodeURIComponent(query)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            displaySearchResults(data.results);
+                        })
+                        .catch(error => {
+                            console.error('Search error:', error);
+                        });
+                }, 300);
+            });
+            
+            // Hide results when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                    searchResults.classList.add('hidden');
+                }
+            });
+            
+            // Show results when focusing on input
+            searchInput.addEventListener('focus', function() {
+                if (this.value.trim().length >= 2) {
+                    searchResults.classList.remove('hidden');
+                }
+            });
+        }
+        
+        function displaySearchResults(results) {
+            const searchResults = document.getElementById('searchResults');
+            
+            if (results.length === 0) {
+                searchResults.innerHTML = '<div class="p-4 text-gray-500 text-center">No results found</div>';
+                searchResults.classList.remove('hidden');
+                return;
+            }
+            
+            const html = results.map(result => {
+                let icon = '';
+                let badge = '';
+                
+                switch(result.type) {
+                    case 'business':
+                        icon = '<i data-feather="briefcase" class="h-4 w-4"></i>';
+                        if (result.verified) {
+                            badge = '<span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">✓ Verified</span>';
+                        }
+                        break;
+                    case 'service':
+                        icon = '<i data-feather="package" class="h-4 w-4"></i>';
+                        if (result.price) {
+                            badge = `<span class="text-xs text-green-600 font-medium">$${result.price}</span>`;
+                        }
+                        break;
+                    case 'category':
+                        icon = '<i data-feather="tag" class="h-4 w-4"></i>';
+                        break;
+                }
+                
+                return `
+                    <a href="${result.url}" class="flex items-center p-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0">
+                        <div class="flex-shrink-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 mr-3">
+                            ${icon}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-sm font-medium text-gray-900 truncate">${result.name}</h4>
+                                ${badge}
+                            </div>
+                            <p class="text-xs text-gray-500 truncate">${result.description}</p>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+            
+            searchResults.innerHTML = html;
+            searchResults.classList.remove('hidden');
+            
+            // Re-initialize feather icons for new content
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        }
+        
+        // Function to ensure dark mode is applied to all elements
+        function applyDarkModeToAll() {
+            const isDarkMode = document.documentElement.classList.contains('dark');
+            
+            // Force update of all dynamic content
+            const allElements = document.querySelectorAll('*');
+            allElements.forEach(element => {
+                if (isDarkMode) {
+                    // Apply dark mode styles
+                    if (element.classList.contains('bg-white')) {
+                        element.style.backgroundColor = '#1e293b';
+                        element.style.color = '#f1f5f9';
+                    }
+                } else {
+                    // Remove inline dark mode styles
+                    if (element.style.backgroundColor === 'rgb(30, 41, 59)') {
+                        element.style.backgroundColor = '';
+                        element.style.color = '';
+                    }
+                }
+            });
+        }
     </script>
     </style>
     

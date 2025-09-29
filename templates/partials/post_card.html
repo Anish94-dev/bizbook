@@ -1,0 +1,179 @@
+<!-- Enhanced Post Card with Working Social Interactions -->
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 post-card" 
+     data-item-id="{{ post.id }}" data-item-type="post">
+    
+    <!-- Post Header -->
+    <div class="p-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                {% if post.author.profile_picture %}
+                    <img src="{{ post.author.profile_picture.url }}" alt="{{ post.author.first_name }}" 
+                         class="w-10 h-10 rounded-full object-cover">
+                {% else %}
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
+                        <span class="text-white font-medium">{{ post.author.first_name.0 }}{{ post.author.last_name.0 }}</span>
+                    </div>
+                {% endif %}
+                
+                <div>
+                    <h4 class="font-semibold text-gray-900 dark:text-gray-100">{{ post.author.get_full_name }}</h4>
+                    <div class="flex items-center space-x-2">
+                        {% if post.author.is_business_user %}
+                            <span class="text-sm text-purple-600 dark:text-purple-400 font-medium">
+                                <i data-feather="briefcase" class="h-3 w-3 inline mr-1"></i>
+                                Business Account
+                            </span>
+                        {% else %}
+                            <span class="text-sm text-blue-600 dark:text-blue-400 font-medium">
+                                <i data-feather="user" class="h-3 w-3 inline mr-1"></i>
+                                Personal Account
+                            </span>
+                        {% endif %}
+                        <span class="text-xs text-gray-500">{{ post.created_at|timesince }} ago</span>
+                    </div>
+                    {% if post.business %}
+                        <p class="text-xs text-gray-600 dark:text-gray-400">{{ post.business.name }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Post Options -->
+            <div class="relative">
+                <button class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors" 
+                        onclick="togglePostOptions('post-{{ post.id }}')">
+                    <i data-feather="more-horizontal" class="h-5 w-5 text-gray-600"></i>
+                </button>
+                
+             <div id="post-options-post-{{ post.id }}" 
+                 class="absolute right-0 top-0 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 py-2 min-w-48 z-50 hidden">
+                    {% if post.author == request.user %}
+                        <button onclick="editPost('{{ post.id }}', 'post')" 
+                                class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center">
+                            <i data-feather="edit-2" class="h-4 w-4 mr-3"></i>
+                            Edit Post
+                        </button>
+                        <button onclick="deletePost('{{ post.id }}', 'post')" 
+                                class="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center">
+                            <i data-feather="trash-2" class="h-4 w-4 mr-3"></i>
+                            Delete Post
+                        </button>
+                        <hr class="my-1 border-gray-200 dark:border-gray-600">
+                    {% endif %}
+                    
+                    <button 
+                            class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center"
+                            data-action="save" data-content-type="post" data-content-id="{{ post.id }}">
+                        <i data-feather="bookmark" class="h-4 w-4 mr-3 save-icon"></i>
+                        Save Post
+                    </button>
+                    <button onclick="reportPost('{{ post.id }}', 'post')" 
+                            class="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center">
+                        <i data-feather="flag" class="h-4 w-4 mr-3"></i>
+                        Report Post
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Post Content -->
+    <div class="px-4 pb-4">
+        {% if post.content %}
+            <div class="post-content text-gray-700 dark:text-gray-300 mb-4">
+                {{ post.content|linebreaks }}
+            </div>
+        {% endif %}
+        
+        <!-- Hashtags -->
+        {% if post.hashtags.all %}
+            <div class="flex flex-wrap gap-2 mb-4">
+                {% for hashtag in post.hashtags.all %}
+                    <span class="inline-block bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-sm px-2 py-1 rounded-full cursor-pointer hover:bg-blue-200 dark:hover:bg-blue-800/50 transition-colors">
+                        #{{ hashtag.name }}
+                    </span>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Post Media -->
+    {% if post.media_files.all %}
+        <div class="relative mb-4">
+            {% for media in post.media_files.all|slice:":1" %}
+                {% if media.media_type == 'image' %}
+                    <img src="{{ media.file.url }}" 
+                         alt="{{ media.alt_text|default:post.content|truncatechars:50 }}" 
+                         class="w-full max-h-96 object-cover cursor-pointer"
+                         onclick="openImageModal('{{ media.file.url }}')">
+                {% elif media.media_type == 'video' %}
+                    <video controls class="w-full max-h-96 object-cover">
+                        <source src="{{ media.file.url }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                {% endif %}
+            {% endfor %}
+            
+            {% if post.media_files.count > 1 %}
+                <div class="absolute top-2 right-2 bg-black bg-opacity-70 text-white px-2 py-1 rounded text-sm">
+                    +{{ post.media_files.count|add:"-1" }} more
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+    
+    <!-- Engagement Stats -->
+    <div class="px-4 py-2 border-t border-gray-100 dark:border-gray-700">
+        <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+            <div class="flex items-center space-x-4">
+                {% if post.likes_count > 0 %}
+                    <span class="flex items-center">
+                        <i data-feather="heart" class="h-4 w-4 text-red-500 mr-1"></i>
+                        {{ post.likes_count }} {{ post.likes_count|pluralize:"like,likes" }}
+                    </span>
+                {% endif %}
+                
+                {% if post.comments_count > 0 %}
+                    <span>{{ post.comments_count }} {{ post.comments_count|pluralize:"comment,comments" }}</span>
+                {% endif %}
+                
+                {% if post.shares_count > 0 %}
+                    <span>{{ post.shares_count }} {{ post.shares_count|pluralize:"share,shares" }}</span>
+                {% endif %}
+            </div>
+            
+            <div class="text-xs">
+                {{ post.created_at|date:"M d, Y" }}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Action Buttons -->
+    <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-700">
+    <div class="grid grid-cols-3 items-center gap-2" data-content>
+            <!-- Like Button -->
+        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group justify-self-start {% if post.is_liked_by_user %}liked{% endif %}"
+            data-action="like" data-content-type="post" data-content-id="{{ post.id }}">
+                <i data-feather="thumbs-up" class="h-6 w-6 text-gray-600 dark:text-gray-400 group-hover:text-gray-800 dark:group-hover:text-gray-200 transition-colors like-icon"></i>
+                <span class="text-gray-700 dark:text-gray-300 font-medium like-count">{{ post.likes_count }}</span>
+                <span data-reaction-total class="ml-1 text-gray-600 dark:text-gray-400 text-sm hidden">0</span>
+                <span data-reaction-cluster class="ml-1 inline-flex items-center"></span>
+            </button>
+            
+            <!-- Comment Button -->
+        <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group justify-self-center" 
+            data-comments-toggle data-type="post" data-id="{{ post.id }}">
+                <i data-feather="message-circle" class="h-6 w-6 text-gray-600 dark:text-gray-400 group-hover:text-blue-500 transition-colors"></i>
+                <span data-comment-count class="text-gray-700 dark:text-gray-300 font-medium">{{ post.comments_count }}</span>
+            </button>
+            
+            <!-- Share Button -->
+            <button class="engagement-btn flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group justify-self-end" 
+            data-share data-type="post" data-id="{{ post.id }}">
+                <i data-feather="share" class="h-6 w-6 text-gray-600 dark:text-gray-400 group-hover:text-green-500 transition-colors"></i>
+                <span data-share-count class="text-gray-700 dark:text-gray-300 font-medium">{{ post.shares_count|default:0 }}</span>
+            </button>
+            
+            
+        </div>
+    </div>
+</div>

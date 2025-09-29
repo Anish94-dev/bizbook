@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Emoji Size Test</title>
+    <script src="https://unpkg.com/feather-icons@4.29.0/dist/feather.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-container { 
+            border: 1px solid #ccc; 
+            padding: 20px; 
+            margin: 10px 0; 
+            background: #f9f9f9; 
+        }
+        .engagement-btn {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+        }
+        .reaction-icon {
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <h1>Emoji Size Test</h1>
+    
+    <div class="test-container">
+        <h3>Size Comparison: Default Thumbs-up vs Reaction Emojis</h3>
+        <div class="engagement-btn">
+            <i data-feather="thumbs-up" style="width: 24px; height: 24px; margin-right: 8px;"></i>
+            <span>Default Thumbs-up Icon - 24px (h-6 w-6)</span>
+        </div>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/like.png" width="24" height="24" class="reaction-icon" alt="like">
+            <span>Reaction Like Emoji - 24px (same size!)</span>
+        </div>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/love.png" width="24" height="24" class="reaction-icon" alt="love">
+            <span>Reaction Love Emoji - 24px (same size!)</span>
+        </div>
+    </div>
+    
+    <div class="test-container">
+        <h3>24px Reaction Icons (Same as Thumbs-up Default)</h3>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/like.png" width="24" height="24" class="reaction-icon" alt="like">
+            <span>Like - 24px (matches thumbs-up)</span>
+        </div>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/love.png" width="24" height="24" class="reaction-icon" alt="love">
+            <span>Love - 24px (matches thumbs-up)</span>
+        </div>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/haha.png" width="24" height="24" class="reaction-icon" alt="haha">
+            <span>Haha - 24px (matches thumbs-up)</span>
+        </div>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/wow.png" width="24" height="24" class="reaction-icon" alt="wow">
+            <span>Wow - 24px (matches thumbs-up)</span>
+        </div>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/sad.png" width="24" height="24" class="reaction-icon" alt="sad">
+            <span>Sad - 24px (matches thumbs-up)</span>
+        </div>
+    </div>
+    
+    <div class="test-container">
+        <h3>28px Animation Icons (Slightly larger for visibility)</h3>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/like.png" width="28" height="28" class="reaction-icon" alt="like">
+            <span>Animation Like - 28px</span>
+        </div>
+    </div>
+    
+    <div class="test-container">
+        <h3>40px Picker Icons</h3>
+        <div class="engagement-btn">
+            <img src="/static/emoji/fluentui/like.png" width="40" height="40" class="reaction-icon" alt="like">
+            <span>Picker Like - 40px</span>
+        </div>
+    </div>
+    
+    <p><a href="/" style="color: blue; text-decoration: underline;">← Back to Main Site</a></p>
+    
+    <script>
+        // Initialize Feather icons
+        feather.replace();
+    </script>
+</body>
+</html>

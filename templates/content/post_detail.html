@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+{% static 'images/default-avatar.png' as default_avatar %}
+
+{% block title %}Post Detail{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <a href="{% url 'accounts:feed' %}" class="btn btn-link mb-3">← Back to Feed</a>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <div class="d-flex align-items-center mb-3">
+        <img
+          src="{% if post.author.profile and post.author.profile.profile_picture %}{{ post.author.profile.profile_picture.url }}{% else %}{{ default_avatar }}{% endif %}"
+          alt="{{ post.author.username }}"
+          class="rounded-circle me-2"
+          width="40"
+          height="40"
+          onerror="this.src='{{ default_avatar }}'"
+        />
+        <div>
+          <div class="fw-semibold">@{{ post.author.username }}</div>
+          <small class="text-muted">{{ post.created_at|date:"M d, Y H:i" }}</small>
+        </div>
+      </div>
+
+      {% if post.content %}
+      <p class="fs-5">{{ post.content|linebreaksbr }}</p>
+      {% endif %}
+
+      <div class="mt-3">
+        {% for media in post.media_files.all %}
+          {% if media.media_type == 'image' %}
+            <img src="{{ media.file.url }}" class="img-fluid rounded mb-2" alt="post image" loading="lazy" />
+          {% elif media.media_type == 'video' %}
+            <video class="w-100 rounded mb-2" controls preload="metadata">
+              <source src="{{ media.file.url }}" type="video/mp4" />
+            </video>
+          {% endif %}
+        {% empty %}
+          <p class="text-muted">No media attached.</p>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex gap-3 mt-3 text-muted">
+        <span>Likes: {{ post.likes_count }}</span>
+        <span>Comments: {{ post.comments_count }}</span>
+        <span>Shares: {{ post.shares_count }}</span>
+        <span>Views: {{ post.views_count }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-4">
+    <div class="card-header">Comments</div>
+    <div class="card-body">
+      {% for comment in post.comments.all %}
+        <div class="mb-3">
+          <div class="small text-muted">@{{ comment.author.username }} • {{ comment.created_at|timesince }} ago</div>
+          <div>{{ comment.content|linebreaksbr }}</div>
+        </div>
+      {% empty %}
+        <p class="text-muted">No comments yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

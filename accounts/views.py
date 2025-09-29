@@ -14,6 +14,7 @@ from business.models import Business, BusinessCategory
 from content.models import Post, Reel, HashTag
 from interactions.models import Follow, Like, Notification
 from interactions.rate_limit import rate_limited
+from interactions.models import SavedContent
 
 
 def home(request):
@@ -42,7 +43,10 @@ def register(request):
         # Handle registration
         data = request.POST
         
-        print(f"Registration attempt: {data.get('username')}, {data.get('email')}, user_type: {data.get('user_type')}")
+        # Log registration attempt for monitoring
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"Registration attempt: {data.get('username')}, {data.get('email')}, user_type: {data.get('user_type')}")
         
         # Validate required fields
         required_fields = ['username', 'email', 'password1', 'password2', 'first_name', 'last_name']
@@ -138,30 +142,176 @@ def user_logout(request):
 
 @login_required
 def feed(request):
-    """Main content feed for authenticated users"""
+    """Main content feed - Facebook-style public feed for authenticated users"""
+    # Get ALL public posts and reels (not just from followed users)
+    posts = Post.objects.filter(
+        privacy='public',  # Only public posts
+        is_active=True,
+        moderation_status='approved'
+    ).select_related('author', 'business').prefetch_related('hashtags', 'media_files').order_by('-created_at')
+    
+    # Get all public reels
+    reels = Reel.objects.filter(
+        is_active=True,
+        processing_status='completed'
+        # No privacy filter needed as reels are inherently public
+    ).select_related('author', 'business').prefetch_related('hashtags').order_by('-created_at')
+    
+    # Combine posts and reels into feed items
+    feed_items = []
+    
+    # Add posts to feed (reduced for faster initial load)
+    for post in posts[:10]:
+        post.type = 'post'
+        feed_items.append(post)
+    
+    # Add reels to feed (reduced for faster initial load)
+    for reel in reels[:8]:
+        reel.type = 'reel'
+        feed_items.append(reel)
+    
+    # Sort by creation date for chronological feed (like early Facebook)
+    feed_items.sort(key=lambda x: x.created_at, reverse=True)
+
+    # Paginate combined feed to reduce initial payload
+    page = int(request.GET.get('page', 1))
+    per_page = 12
+    paginator = Paginator(feed_items, per_page)
+    page_obj = paginator.get_page(page)
+    
+    # Get trending hashtags and businesses for sidebar
+    trending_hashtags = HashTag.objects.order_by('-usage_count')[:10]
+    suggested_businesses = Business.objects.filter(
+        is_active=True,
+        verification_status='verified'
+    ).exclude(
+        id__in=request.user.following_businesses.values_list('business_id', flat=True) if hasattr(request.user, 'following_businesses') else []
+    ).order_by('-followers_count')[:5]
+    
+    # Get suggested users to follow (people with most followers)
+    suggested_users = User.objects.exclude(
+        id=request.user.id
+    ).exclude(
+        id__in=request.user.following.values_list('following_id', flat=True)
+    ).order_by('-followers_count')[:5]
+    
+    context = {
+    'feed_items': page_obj.object_list,
+    'page_obj': page_obj,
+    'paginator': paginator,
+        'trending_hashtags': trending_hashtags,
+        'suggested_businesses': suggested_businesses,
+        'suggested_users': suggested_users,
+        'is_public_feed': True,  # Flag to indicate this is public feed
+        'feed_type': 'public',   # For analytics and UI customization
+    }
+    return render(request, 'accounts/feed.html', context)
+
+
+@login_required
+def liked_feed(request):
+    """Feed showing content the current user has liked (posts and reels)."""
+    # Get liked posts and reels
+    liked_posts = Post.objects.filter(likes__user=request.user, is_active=True).select_related('author', 'business').prefetch_related('hashtags', 'media_files').distinct()
+    liked_reels = Reel.objects.filter(likes__user=request.user, is_active=True, processing_status='completed').select_related('author', 'business').prefetch_related('hashtags').distinct()
+
+    feed_items = []
+    for post in liked_posts[:50]:
+        post.type = 'post'
+        feed_items.append(post)
+    for reel in liked_reels[:50]:
+        reel.type = 'reel'
+        feed_items.append(reel)
+
+    feed_items.sort(key=lambda x: x.created_at, reverse=True)
+
+    page = int(request.GET.get('page', 1))
+    per_page = 12
+    paginator = Paginator(feed_items, per_page)
+    page_obj = paginator.get_page(page)
+
+    context = {
+        'feed_items': page_obj.object_list,
+        'page_obj': page_obj,
+        'paginator': paginator,
+        'trending_hashtags': [],
+        'suggested_businesses': [],
+        'suggested_users': [],
+        'is_public_feed': False,
+        'feed_type': 'liked',
+    }
+    return render(request, 'accounts/feed.html', context)
+
+
+@login_required
+def saved_feed(request):
+    """Feed showing content the current user has saved."""
+    # Saved posts
+    saved_posts_ids = SavedContent.objects.filter(user=request.user, content_type='post').values_list('content_id', flat=True)
+    saved_reels_ids = SavedContent.objects.filter(user=request.user, content_type='reel').values_list('content_id', flat=True)
+
+    posts = Post.objects.filter(id__in=saved_posts_ids, is_active=True).select_related('author', 'business').prefetch_related('hashtags', 'media_files')
+    reels = Reel.objects.filter(id__in=saved_reels_ids, is_active=True, processing_status='completed').select_related('author', 'business').prefetch_related('hashtags')
+
+    feed_items = []
+    for post in posts:
+        post.type = 'post'
+        feed_items.append(post)
+    for reel in reels:
+        reel.type = 'reel'
+        feed_items.append(reel)
+
+    feed_items.sort(key=lambda x: x.created_at, reverse=True)
+
+    page = int(request.GET.get('page', 1))
+    per_page = 12
+    paginator = Paginator(feed_items, per_page)
+    page_obj = paginator.get_page(page)
+
+    context = {
+        'feed_items': page_obj.object_list,
+        'page_obj': page_obj,
+        'paginator': paginator,
+        'trending_hashtags': [],
+        'suggested_businesses': [],
+        'suggested_users': [],
+        'is_public_feed': False,
+        'feed_type': 'saved',
+    }
+    return render(request, 'accounts/feed.html', context)
+
+
+@login_required
+def following_feed(request):
+    """Personal feed showing only content from followed users and businesses"""
     # Get posts from followed users and businesses
     following_users = Follow.objects.filter(follower=request.user).values_list('following', flat=True)
     
     posts = Post.objects.filter(
-        Q(author__in=following_users) | Q(author=request.user) | Q(is_trending=True)
-    ).select_related('author').prefetch_related('hashtags', 'media_files').order_by('-created_at')
+        Q(author__in=following_users) | Q(author=request.user),
+        privacy__in=['public', 'followers'],  # Include followers-only content
+        is_active=True,
+        moderation_status='approved'
+    ).select_related('author', 'business').prefetch_related('hashtags', 'media_files').order_by('-created_at')
     
-    # Get reels as well
+    # Get reels from followed users
     reels = Reel.objects.filter(
-        Q(author__in=following_users) | Q(author=request.user) | Q(is_trending=True)
-    ).select_related('author').prefetch_related('hashtags').order_by('-created_at')
+        Q(author__in=following_users) | Q(author=request.user),
+        is_active=True,
+        processing_status='completed'
+    ).select_related('author', 'business').prefetch_related('hashtags').order_by('-created_at')
     
     # Combine posts and reels into feed items
     feed_items = []
     
     # Add posts to feed
-    for post in posts[:10]:
-        post.type = 'post'  # Add type attribute
+    for post in posts[:15]:
+        post.type = 'post'
         feed_items.append(post)
     
     # Add reels to feed
-    for reel in reels[:10]:
-        reel.type = 'reel'  # Add type attribute
+    for reel in reels[:15]:
+        reel.type = 'reel'
         feed_items.append(reel)
     
     # Sort by creation date
@@ -176,16 +326,22 @@ def feed(request):
         id__in=request.user.following_businesses.values_list('business_id', flat=True) if hasattr(request.user, 'following_businesses') else []
     ).order_by('-followers_count')[:5]
     
-    # Sample stories (placeholder)
-    stories = []
+    # Get suggested users to follow
+    suggested_users = User.objects.exclude(
+        id=request.user.id
+    ).exclude(
+        id__in=request.user.following.values_list('following_id', flat=True)
+    ).order_by('-followers_count')[:5]
     
     context = {
         'feed_items': feed_items,
         'trending_hashtags': trending_hashtags,
         'suggested_businesses': suggested_businesses,
-        'stories': stories,
+        'suggested_users': suggested_users,
+        'is_public_feed': False,
+        'feed_type': 'following',
     }
-    return render(request, 'accounts/feed.html', context)
+    return render(request, 'accounts/following_feed.html', context)
 
 
 @login_required

@@ -1,0 +1,382 @@
+/* Facebook-Style Social Interactions CSS */
+
+/* Base interaction button styles */
+[data-action] {
+    position: relative;
+    transition: all 0.2s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+
+[data-action]:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    transform: translateY(-1px);
+}
+
+[data-action]:active {
+    transform: translateY(0);
+    transition: transform 0.1s;
+}
+
+/* Like button specific styles */
+[data-action="like"] {
+    position: relative;
+    overflow: hidden;
+}
+
+[data-action="like"].liked .icon {
+    color: #1877f2 !important;
+    fill: currentColor;
+}
+
+[data-action="like"].liked .text {
+    color: #1877f2 !important;
+    font-weight: 600;
+}
+
+/* Like animation */
+@keyframes likeAnimation {
+    0% { transform: scale(1); }
+    15% { transform: scale(1.2); }
+    30% { transform: scale(0.95); }
+    45% { transform: scale(1.1); }
+    60% { transform: scale(0.98); }
+    75% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+.animate-like {
+    animation: likeAnimation 0.6s ease-out;
+}
+
+/* Floating reaction animation */
+@keyframes floatUp {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0deg);
+    }
+    25% {
+        opacity: 1;
+        transform: translateY(-10px) scale(1.1) rotate(-5deg);
+    }
+    50% {
+        opacity: 0.8;
+        transform: translateY(-20px) scale(1.2) rotate(5deg);
+    }
+    75% {
+        opacity: 0.4;
+        transform: translateY(-30px) scale(1.1) rotate(-3deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-40px) scale(0.8) rotate(0deg);
+    }
+}
+
+.floating-reaction {
+    position: absolute;
+    pointer-events: none;
+    font-size: 20px;
+    font-weight: bold;
+    z-index: 1000;
+    animation: floatUp 1s ease-out forwards;
+}
+
+/* Comment section styles */
+.comments-section {
+    background: #f8f9fa;
+    border-top: 1px solid #e4e6ea;
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    0% {
+        opacity: 0;
+        max-height: 0;
+        transform: translateY(-10px);
+    }
+    100% {
+        opacity: 1;
+        max-height: 1000px;
+        transform: translateY(0);
+    }
+}
+
+/* Comment input styles */
+[data-comment-input] {
+    border: 1px solid #ccd0d5;
+    background: #ffffff;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    line-height: 1.34;
+    resize: none;
+    overflow: hidden;
+}
+
+[data-comment-input]:focus {
+    border-color: #1877f2;
+    box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.2);
+    outline: none;
+}
+
+[data-comment-input]::placeholder {
+    color: #8a8d91;
+}
+
+/* Comment submit button */
+[data-submit-comment] {
+    transition: all 0.2s ease;
+}
+
+[data-submit-comment]:not(:disabled):hover {
+    background-color: rgba(24, 119, 242, 0.1);
+    transform: scale(1.05);
+}
+
+[data-submit-comment]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Comment item styles */
+.comment-item {
+    animation: commentAppear 0.3s ease-out;
+}
+
+@keyframes commentAppear {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.comment-item .bg-gray-100 {
+    background-color: #f0f2f5;
+    transition: background-color 0.2s ease;
+}
+
+.comment-item:hover .bg-gray-100 {
+    background-color: #e4e6ea;
+}
+
+/* Loading states */
+.loading-comments {
+    color: #65676b;
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Share modal styles */
+.share-modal {
+    backdrop-filter: blur(4px);
+    animation: modalFadeIn 0.2s ease-out;
+}
+
+@keyframes modalFadeIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.share-modal .bg-white {
+    animation: modalSlideUp 0.3s ease-out;
+}
+
+@keyframes modalSlideUp {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Share option hover effects */
+[data-share-action] {
+    transition: all 0.2s ease;
+}
+
+[data-share-action]:hover {
+    background-color: #f0f2f5;
+    transform: translateX(4px);
+}
+
+/* Save button styles */
+[data-action="save"].saved .icon {
+    color: #f7b801 !important;
+    fill: currentColor;
+}
+
+/* Notification styles */
+.notification {
+    backdrop-filter: blur(8px);
+    animation: notificationSlide 0.3s ease-out;
+}
+
+@keyframes notificationSlide {
+    0% {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Hover effects for engagement stats */
+.engagement-stats {
+    transition: all 0.2s ease;
+}
+
+.engagement-stats:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    border-radius: 4px;
+}
+
+/* Reaction picker (for future implementation) */
+.reaction-picker {
+    background: white;
+    border-radius: 25px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    padding: 8px;
+    animation: reactionPickerAppear 0.2s ease-out;
+}
+
+@keyframes reactionPickerAppear {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Success feedback */
+.comment-success {
+    animation: successSlide 0.3s ease-out;
+}
+
+@keyframes successSlide {
+    0% {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    [data-action] {
+        padding: 12px 8px;
+        font-size: 14px;
+    }
+    
+    .comments-section {
+        margin: 0 -16px;
+        border-radius: 0;
+    }
+    
+    [data-comment-input] {
+        font-size: 16px; /* Prevent zoom on iOS */
+    }
+    
+    .floating-reaction {
+        font-size: 16px;
+    }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    .comments-section {
+        background: #242526;
+        border-color: #3e4042;
+    }
+    
+    [data-comment-input] {
+        background: #3a3b3c;
+        border-color: #3e4042;
+        color: #e4e6ea;
+    }
+    
+    [data-comment-input]::placeholder {
+        color: #b0b3b8;
+    }
+    
+    .comment-item .bg-gray-100 {
+        background-color: #3a3b3c;
+    }
+    
+    .comment-item:hover .bg-gray-100 {
+        background-color: #4e4f50;
+    }
+}
+
+/* Accessibility improvements */
+[data-action]:focus {
+    outline: 2px solid #1877f2;
+    outline-offset: 2px;
+}
+
+[data-comment-input]:focus {
+    outline: none; /* Custom focus style already applied */
+}
+
+/* Reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .floating-reaction {
+        display: none;
+    }
+}
+
+/* High contrast mode */
+@media (prefers-contrast: high) {
+    [data-action="like"].liked .icon,
+    [data-action="like"].liked .text {
+        color: #0000ff !important;
+    }
+    
+    [data-action="save"].saved .icon {
+        color: #ff8c00 !important;
+    }
+}
+
+/* Print styles */
+@media print {
+    .comments-section,
+    [data-action],
+    .floating-reaction,
+    .notification {
+        display: none !important;
+    }
+}

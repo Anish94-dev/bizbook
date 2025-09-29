@@ -1,0 +1,1073 @@
+<!-- Reel Upload Modal -->
+<div id="reel-upload-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[95vh] overflow-hidden flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
+            <h2 class="text-xl font-bold text-gray-900 flex items-center">
+                <i data-feather="video" class="h-6 w-6 mr-2 text-indigo-600"></i>
+                Create Reel
+            </h2>
+            <button type="button" class="text-gray-500 hover:text-gray-700 transition-colors" onclick="closeReelModal()">
+                <i data-feather="x" class="h-6 w-6"></i>
+            </button>
+        </div>
+
+        <!-- Modal Content - Scrollable -->
+        <div class="flex-1 overflow-y-auto p-6">
+            <form id="reel-upload-form" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Video Upload Area -->
+                <div class="space-y-4">
+                    <label class="block text-sm font-medium text-gray-700">
+                        Create Your Reel <span class="text-red-500">*</span>
+                    </label>
+                    
+                    <!-- Upload Options -->
+                                        <!-- Upload Options -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <!-- Camera Recording Option -->
+                        <div class="camera-option border-2 border-dashed border-blue-300 rounded-xl p-6 text-center hover:border-blue-400 transition-colors cursor-pointer bg-blue-50" onclick="openCameraModal()">
+                            <i data-feather="video" class="h-12 w-12 text-blue-500 mx-auto mb-3"></i>
+                            <p class="text-lg font-medium text-gray-900 mb-2">Record with Camera</p>
+                            <p class="text-sm text-gray-600 mb-2">Use your device camera</p>
+                            <p class="text-xs text-gray-500">
+                                Record directly • Up to 15 seconds • HD quality
+                            </p>
+                        </div>
+                        
+                        <!-- File Upload Option -->
+                        <div class="upload-area border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-indigo-400 transition-colors cursor-pointer" id="upload-area">
+                            <i data-feather="upload-cloud" class="h-12 w-12 text-gray-400 mx-auto mb-3"></i>
+                            <p class="text-lg font-medium text-gray-900 mb-2">Upload Video File</p>
+                            <p class="text-sm text-gray-600 mb-2">Choose from your device</p>
+                            <p class="text-xs text-gray-500">
+                                MP4, MOV, AVI, WebM • Max 100MB • Up to 60 seconds
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Original Upload Placeholder (hidden by default) -->
+                    <div class="upload-area-full border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-indigo-400 transition-colors cursor-pointer hidden" id="upload-area-full">
+                        <div id="upload-placeholder">
+                            <i data-feather="upload-cloud" class="h-16 w-16 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-lg font-medium text-gray-900 mb-2">Drop your video here</p>
+                            <p class="text-sm text-gray-500 mb-4">or click to browse files</p>
+                            <p class="text-xs text-gray-400">
+                                MP4, MOV, AVI, WebM • Max 100MB • Up to 60 seconds
+                            </p>
+                        </div>
+                        
+                        <!-- Video Preview -->
+                        <div id="video-preview" class="hidden">
+                            <div class="video-preview-container max-w-full max-h-64 mx-auto mb-4 bg-black rounded-lg overflow-hidden flex items-center justify-center relative">
+                                <video controls class="max-w-full max-h-full relative z-0" id="preview-video" style="object-fit: contain;">
+                                    Your browser does not support the video tag.
+                                </video>
+                                
+                                <!-- Crop Progress Indicator -->
+                                <div id="crop-progress-indicator" class="hidden absolute top-2 left-2 bg-blue-600 text-white text-xs px-2 py-1 rounded-full z-20">
+                                    <i data-feather="scissors" class="h-3 w-3 inline mr-1"></i>
+                                    Crop Mode
+                                </div>
+                            </div>
+                            
+                            <!-- Crop Interface (Initially Hidden) - Now below video -->
+                            <div id="crop-interface" class="hidden mt-3 p-3 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg shadow-sm" onclick="event.stopPropagation();">
+                                <div class="mb-2">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <div class="flex items-center">
+                                            <i data-feather="scissors" class="h-4 w-4 text-blue-600 mr-2"></i>
+                                            <span class="text-sm font-medium text-blue-800">Crop Video</span>
+                                        </div>
+                                        <button type="button" onclick="event.stopPropagation(); closeCropInterface();" class="text-gray-400 hover:text-gray-600">
+                                            <i data-feather="x" class="h-4 w-4"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-blue-600">Adjust timeline to select which part to keep (max 15 seconds)</p>
+                                </div>
+                                
+                                <!-- Compact Timeline Controls -->
+                                <div class="space-y-2">
+                                    <div class="flex items-center space-x-2">
+                                        <button type="button" id="play-pause-btn" class="p-1.5 bg-indigo-600 text-white rounded-full hover:bg-indigo-700" onclick="event.stopPropagation();">
+                                            <i data-feather="play" class="h-3 w-3"></i>
+                                        </button>
+                                        
+                                        <div class="flex-1">
+                                            <div class="relative h-8 bg-gray-200 rounded-lg overflow-hidden">
+                                                <div id="crop-track" class="absolute h-full bg-indigo-600 opacity-80"></div>
+                                                <input type="range" id="crop-start-slider" class="absolute top-0 w-full h-full opacity-0 cursor-pointer" 
+                                                       min="0" max="100" value="0" step="0.1">
+                                                <input type="range" id="crop-end-slider" class="absolute top-0 w-full h-full opacity-0 cursor-pointer" 
+                                                       min="0" max="100" value="100" step="0.1">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Compact Time Display -->
+                                    <div class="flex justify-between text-xs text-gray-600">
+                                        <span>Start: <span id="crop-start-display" class="font-mono">00:00</span></span>
+                                        <span>Duration: <span id="crop-duration-display" class="font-mono font-bold text-indigo-600">00:00</span></span>
+                                        <span>End: <span id="crop-end-display" class="font-mono">00:00</span></span>
+                                    </div>
+
+                                    <!-- Compact Quick Selection -->
+                                    <div class="flex justify-center space-x-1">
+                                        <button type="button" class="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded" onclick="event.stopPropagation(); quickCrop(5);">5s</button>
+                                        <button type="button" class="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded" onclick="event.stopPropagation(); quickCrop(10);">10s</button>
+                                        <button type="button" class="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded" onclick="event.stopPropagation(); quickCrop(14);">14s</button>
+                                        <button type="button" class="px-2 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded" onclick="event.stopPropagation(); quickCropEnd(14);">Last 14s</button>
+                                    </div>
+                                    
+                                    <!-- Compact Crop Action Buttons -->
+                                    <div class="flex justify-between pt-2 border-t border-gray-100">
+                                        <button type="button" onclick="event.stopPropagation(); closeCropInterface();" class="text-sm text-gray-500 hover:text-gray-700">
+                                            Cancel
+                                        </button>
+                                        
+                                        <div class="space-x-2">
+                                            <button type="button" id="preview-crop-btn" class="px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700" onclick="event.stopPropagation();">
+                                                <i data-feather="play" class="h-3 w-3 inline mr-1"></i>
+                                                Preview
+                                            </button>
+                                            
+                                            <button type="button" id="apply-crop-btn" class="px-3 py-1 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700" onclick="event.stopPropagation();">
+                                                <i data-feather="check" class="h-3 w-3 inline mr-1"></i>
+                                                Apply
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-3 mb-4 text-left">
+                                <div class="grid grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <span class="text-gray-600">Duration:</span>
+                                        <span id="video-duration" class="font-medium ml-2">--</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-gray-600">Size:</span>
+                                        <span id="video-size" class="font-medium ml-2">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Cropping Alert -->
+                            <div id="crop-alert" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                                <div class="flex items-start">
+                                    <i data-feather="scissors" class="h-5 w-5 text-blue-600 mr-2 mt-0.5"></i>
+                                    <div class="text-left flex-1">
+                                        <p class="text-sm font-medium text-blue-800">Auto-opening crop tool</p>
+                                        <p class="text-sm text-blue-700 mb-3">
+                                            Your video is <span id="actual-duration">--</span>. Opening crop tool to trim it to 15 seconds or less.
+                                        </p>
+                                        
+                                        <!-- Manual crop button - hidden by default since auto-crop opens -->
+                                        <button type="button" onclick="showCropInterface()" class="hidden mt-2 px-3 py-1 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition-colors" id="open-crop-tool">
+                                            <i data-feather="scissors" class="h-4 w-4 inline mr-1"></i>
+                                            Crop Video
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="button" class="text-sm text-indigo-600 hover:text-indigo-800 transition-colors" id="change-video">
+                                <i data-feather="refresh-cw" class="h-4 w-4 inline mr-1"></i>
+                                Change Video
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <input type="file" id="reel-video-input" name="video_file" accept="video/*" class="hidden">
+                </div>
+
+                <!-- Upload Progress -->
+                <div id="upload-progress" class="hidden">
+                    <div class="bg-gray-200 rounded-full h-2 overflow-hidden">
+                        <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300" id="progress-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2 text-center">Processing video...</p>
+                </div>
+
+                <!-- Reel Details -->
+                <div class="space-y-4">
+                    <!-- Title -->
+                    <div>
+                        <label for="reel-title" class="block text-sm font-medium text-gray-700 mb-2">
+                            Title <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="reel-title" name="title" required maxlength="200"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                               placeholder="Give your reel a catchy title">
+                    </div>
+
+                    <!-- Hashtags -->
+                    <div>
+                        <label for="reel-hashtags" class="block text-sm font-medium text-gray-700 mb-2">
+                            Hashtags <span class="text-gray-400">(optional)</span>
+                        </label>
+                        <input type="text" id="reel-hashtags" name="hashtags_text" maxlength="500"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                               placeholder="#business #marketing #tips #socialmedia">
+                        <p class="text-xs text-gray-500 mt-1">
+                            Separate hashtags with commas or spaces. Maximum 10 hashtags. 
+                            <span class="text-indigo-600 font-medium">Examples:</span> #business, #marketing, #tips
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Hidden fields for cropping -->
+                <input type="hidden" id="crop-start-time" name="crop_start_time">
+                <input type="hidden" id="crop-end-time" name="crop_end_time">
+
+                <!-- Business Selection (if user owns businesses) -->
+                <div id="business-selection" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i data-feather="briefcase" class="h-5 w-5 text-blue-600 mr-2"></i>
+                        <div>
+                            <p class="text-sm font-medium text-blue-800">Posting as Business</p>
+                            <p class="text-sm text-blue-700" id="business-name">--</p>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal Footer - Fixed at bottom -->
+        <div class="flex justify-between items-center p-6 border-t border-gray-100 flex-shrink-0 bg-white">
+            <button type="button" class="text-gray-500 hover:text-gray-700 transition-colors" onclick="closeReelModal()">
+                Cancel
+            </button>
+            
+            <div class="space-x-3">
+                <button type="button" id="save-draft-btn" class="hidden px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                    <i data-feather="save" class="h-4 w-4 inline mr-1"></i>
+                    Save Draft
+                </button>
+                
+                <button type="submit" form="reel-upload-form" id="publish-reel-btn" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-feather="upload" class="h-4 w-4 inline mr-1"></i>
+                    Publish Reel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.upload-area.drag-over {
+    border-color: #6366f1;
+    background-color: #f8faff;
+}
+
+#crop-track {
+    border-radius: inherit;
+    transition: all 0.2s ease;
+}
+
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #6366f1;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+input[type="range"]::-moz-range-thumb {
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #6366f1;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+</style>
+
+<script>
+class ReelUploadModal {
+    constructor() {
+        console.log('Initializing ReelUploadModal');
+        this.modal = document.getElementById('reel-upload-modal');
+        this.uploadArea = document.getElementById('upload-area');
+        this.fileInput = document.getElementById('reel-video-input');
+        this.previewVideo = document.getElementById('preview-video');
+        this.cropInterface = document.getElementById('crop-interface');
+        
+        console.log('Modal elements:', {
+            modal: !!this.modal,
+            uploadArea: !!this.uploadArea,
+            fileInput: !!this.fileInput,
+            previewVideo: !!this.previewVideo,
+            cropInterface: !!this.cropInterface
+        });
+        
+        this.currentFile = null;
+        this.videoDuration = 0;
+        this.cropStart = 0;
+        this.cropEnd = 14;
+        this.isProcessingFile = false;
+        this.fileDialogOpen = false;
+        
+        this.init();
+    }
+
+    init() {
+        try {
+            this.bindEvents();
+        } catch (error) {
+            console.error('Error initializing ReelUploadModal:', error);
+        }
+    }
+
+    bindEvents() {
+        console.log('Binding events');
+        console.log('Elements check:', {
+            uploadArea: !!this.uploadArea,
+            fileInput: !!this.fileInput,
+            previewVideo: !!this.previewVideo
+        });
+        
+        // Upload area events
+        if (this.uploadArea) {
+            console.log('Adding upload area click listener');
+            this.uploadArea.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                if (this.fileDialogOpen) {
+                    console.log('File dialog already open, ignoring click');
+                    return;
+                }
+                
+                console.log('Upload area clicked, triggering file input');
+                if (this.fileInput) {
+                    this.fileDialogOpen = true;
+                    console.log('File input exists, clicking it');
+                    this.fileInput.click();
+                    
+                    // Reset flag after a short delay
+                    setTimeout(() => {
+                        this.fileDialogOpen = false;
+                    }, 1000);
+                } else {
+                    console.error('File input not found when upload area clicked');
+                    this.fileDialogOpen = false;
+                }
+            });
+            this.uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+            this.uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+            this.uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+        } else {
+            console.error('Upload area not found');
+        }
+
+        // File input
+        if (this.fileInput) {
+            console.log('Adding file input change listener');
+            this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+            
+            // Add focus/blur handlers to track file dialog state
+            this.fileInput.addEventListener('focus', () => {
+                console.log('File input focused (dialog opened)');
+                this.fileDialogOpen = true;
+            });
+            
+            this.fileInput.addEventListener('blur', () => {
+                console.log('File input blurred (dialog closed)');
+                setTimeout(() => {
+                    this.fileDialogOpen = false;
+                }, 100);
+            });
+        } else {
+            console.error('File input not found');
+        }
+
+        // Form submission
+        const form = document.getElementById('reel-upload-form');
+        if (form) {
+            form.addEventListener('submit', this.handleSubmit.bind(this));
+        }
+
+        // Video change button
+        const changeBtn = document.getElementById('change-video');
+        if (changeBtn) {
+            changeBtn.addEventListener('click', this.resetUpload.bind(this));
+        }
+
+        // Crop tool button
+        const cropBtn = document.getElementById('open-crop-tool');
+        if (cropBtn) {
+            cropBtn.addEventListener('click', this.openCropTool.bind(this));
+        }
+
+        // Crop controls (note: these are now inside the inline interface)
+        const applyCropBtn = document.getElementById('apply-crop-btn');
+        if (applyCropBtn) {
+            applyCropBtn.addEventListener('click', this.applyCrop.bind(this));
+        }
+        
+        const previewCropBtn = document.getElementById('preview-crop-btn');
+        if (previewCropBtn) {
+            previewCropBtn.addEventListener('click', this.previewCrop.bind(this));
+        }
+        
+        // Crop sliders (note: these are now inside the inline interface)
+        const startSlider = document.getElementById('crop-start-slider');
+        if (startSlider) {
+            startSlider.addEventListener('input', this.updateCropTimes.bind(this));
+        }
+        
+        const endSlider = document.getElementById('crop-end-slider');
+        if (endSlider) {
+            endSlider.addEventListener('input', this.updateCropTimes.bind(this));
+        }
+        
+        // Play/pause button for crop preview
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        if (playPauseBtn) {
+            playPauseBtn.addEventListener('click', this.toggleCropPlayback.bind(this));
+        }
+    }
+
+    show() {
+        console.log('Modal show() method called');
+        console.log('Modal element:', this.modal);
+        console.log('Modal classes before:', this.modal.className);
+        
+        this.modal.classList.remove('hidden');
+        console.log('Modal classes after removing hidden:', this.modal.className);
+        
+        document.body.style.overflow = 'hidden';
+        console.log('Modal should now be visible');
+        
+        // Test file input accessibility after showing modal
+        setTimeout(() => {
+            const fileInput = document.getElementById('reel-video-input');
+            const uploadArea = document.getElementById('upload-area');
+            console.log('Post-show check - File input exists:', !!fileInput);
+            console.log('Post-show check - Upload area exists:', !!uploadArea);
+            if (fileInput) {
+                console.log('File input is visible:', fileInput.offsetParent !== null);
+                console.log('File input accept attribute:', fileInput.accept);
+            }
+        }, 100);
+    }
+
+    hide() {
+        this.modal.classList.add('hidden');
+        document.body.style.overflow = '';
+        this.resetForm();
+    }
+
+    handleDragOver(e) {
+        e.preventDefault();
+        this.uploadArea.classList.add('drag-over');
+    }
+
+    handleDragLeave(e) {
+        e.preventDefault();
+        this.uploadArea.classList.remove('drag-over');
+    }
+
+    handleDrop(e) {
+        e.preventDefault();
+        this.uploadArea.classList.remove('drag-over');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            this.processFile(files[0]);
+        }
+    }
+
+    handleFileSelect(e) {
+        console.log('File selection triggered');
+        
+        if (this.isProcessingFile) {
+            console.log('Already processing a file, ignoring');
+            return;
+        }
+        
+        console.log('Event:', e);
+        console.log('Target:', e.target);
+        console.log('Files:', e.target.files);
+        console.log('Files length:', e.target.files ? e.target.files.length : 'No files');
+        
+        const file = e.target.files[0];
+        console.log('Selected file:', file);
+        
+        if (file) {
+            this.isProcessingFile = true;
+            console.log('File details:', {
+                name: file.name,
+                type: file.type,
+                size: file.size
+            });
+            this.processFile(file);
+        } else {
+            console.log('No file selected or file is null');
+        }
+        
+        // Reset dialog flag
+        this.fileDialogOpen = false;
+    }
+
+    processFile(file) {
+        console.log('Processing file:', file.name, file.type, file.size);
+        
+        try {
+            // Validate file type
+            if (!file.type.startsWith('video/')) {
+                alert('Please select a video file');
+                this.isProcessingFile = false;
+                return;
+            }
+
+            // Validate file size (100MB)
+            if (file.size > 100 * 1024 * 1024) {
+                alert('File size too large. Maximum size is 100MB.');
+                this.isProcessingFile = false;
+                return;
+            }
+
+            this.currentFile = file;
+            this.showVideoPreview(file);
+        } catch (error) {
+            console.error('Error processing file:', error);
+            this.isProcessingFile = false;
+        }
+    }
+
+    showVideoPreview(file) {
+        console.log('Showing video preview for:', file.name);
+        const url = URL.createObjectURL(file);
+        this.previewVideo.src = url;
+        
+        this.previewVideo.addEventListener('loadedmetadata', () => {
+            console.log('Video metadata loaded');
+            const duration = this.previewVideo.duration;
+            this.videoDuration = duration;
+            
+            // Update UI
+            document.getElementById('video-duration').textContent = this.formatDuration(duration);
+            document.getElementById('video-size').textContent = this.formatFileSize(file.size);
+            
+            // Check if cropping is needed
+            if (duration > 15) {
+                console.log('Video duration exceeds 15 seconds, opening crop tool automatically');
+                this.showCropAlert(duration);
+                
+                // Show a brief "preparing crop tool" message
+                const alertMessage = document.querySelector('#crop-alert .text-blue-700');
+                if (alertMessage) {
+                    alertMessage.innerHTML = `Your video is ${this.formatDuration(duration)}. <span class="inline-flex items-center"><i data-feather="clock" class="h-3 w-3 mr-1 animate-spin"></i>Opening crop tool...</span>`;
+                    feather.replace();
+                }
+                
+                // Automatically open crop interface after a brief delay
+                setTimeout(() => {
+                    this.openCropTool();
+                }, 500);
+            } else {
+                console.log('Video duration is within limits, ready to publish');
+                this.hideCropAlert();
+            }
+            
+            // Show preview
+            console.log('Hiding upload placeholder, showing video preview');
+            document.getElementById('upload-placeholder').classList.add('hidden');
+            document.getElementById('video-preview').classList.remove('hidden');
+            
+            // Reset processing flag
+            this.isProcessingFile = false;
+            console.log('File processing completed');
+        });
+        
+        this.previewVideo.addEventListener('error', (e) => {
+            console.error('Video loading error:', e);
+            alert('Error loading video. Please try a different file.');
+            this.isProcessingFile = false;
+        });
+    }
+
+    showCropAlert(duration) {
+        document.getElementById('actual-duration').textContent = this.formatDuration(duration);
+        document.getElementById('crop-alert').classList.remove('hidden');
+        document.getElementById('publish-reel-btn').disabled = true;
+        
+        // Update the alert message to indicate auto-cropping
+        const alertMessage = document.querySelector('#crop-alert .text-yellow-700');
+        if (alertMessage) {
+            alertMessage.textContent = `Your video is ${this.formatDuration(duration)}. Opening crop tool to trim it to 15 seconds or less.`;
+        }
+    }
+
+    hideCropAlert() {
+        document.getElementById('crop-alert').classList.add('hidden');
+        document.getElementById('publish-reel-btn').disabled = false;
+    }
+
+    openCropTool() {
+        console.log('Opening crop tool interface');
+        console.log('Preview video src:', this.previewVideo.src);
+        console.log('Crop interface element:', this.cropInterface);
+        
+        if (!this.cropInterface) {
+            console.error('Missing crop interface element');
+            return;
+        }
+        
+        // Show the crop interface below the video
+        this.cropInterface.classList.remove('hidden');
+        
+        // Show crop mode indicator on video
+        const cropIndicator = document.getElementById('crop-progress-indicator');
+        if (cropIndicator) {
+            cropIndicator.classList.remove('hidden');
+        }
+        
+        // Hide the crop button and alert
+        const cropBtn = document.getElementById('open-crop-tool');
+        if (cropBtn) {
+            cropBtn.style.display = 'none';
+        }
+        
+        // Hide the crop alert since we're now in crop mode
+        const cropAlert = document.getElementById('crop-alert');
+        if (cropAlert) {
+            cropAlert.classList.add('hidden');
+        }
+        
+        // Set intelligent crop defaults
+        if (this.videoDuration > 15) {
+            // For longer videos, default to first 14 seconds
+            this.cropStart = 0;
+            this.cropEnd = 14;
+        } else {
+            // For shorter videos, use the full duration
+            this.cropStart = 0;
+            this.cropEnd = Math.min(14, this.videoDuration);
+        }
+        
+        this.updateCropSliders();
+        
+        // Replace feather icons
+        feather.replace();
+        
+        console.log('Crop tool interface opened with defaults:', {
+            start: this.cropStart,
+            end: this.cropEnd,
+            duration: this.videoDuration
+        });
+    }
+
+    updateCropSliders() {
+        const startSlider = document.getElementById('crop-start-slider');
+        const endSlider = document.getElementById('crop-end-slider');
+        
+        startSlider.max = this.videoDuration;
+        endSlider.max = this.videoDuration;
+        startSlider.value = this.cropStart;
+        endSlider.value = this.cropEnd;
+        
+        this.updateCropDisplay();
+    }
+
+    updateCropTimes() {
+        const startSlider = document.getElementById('crop-start-slider');
+        const endSlider = document.getElementById('crop-end-slider');
+        
+        this.cropStart = parseFloat(startSlider.value);
+        this.cropEnd = parseFloat(endSlider.value);
+        
+        // Ensure valid range
+        if (this.cropEnd <= this.cropStart) {
+            this.cropEnd = this.cropStart + 0.5;
+            endSlider.value = this.cropEnd;
+        }
+        
+        // Ensure max duration
+        if (this.cropEnd - this.cropStart > 14) {
+            this.cropEnd = this.cropStart + 14;
+            endSlider.value = this.cropEnd;
+        }
+        
+        this.updateCropDisplay();
+    }
+
+    updateCropDisplay() {
+        document.getElementById('crop-start-display').textContent = this.formatDuration(this.cropStart);
+        document.getElementById('crop-end-display').textContent = this.formatDuration(this.cropEnd);
+        document.getElementById('crop-duration-display').textContent = this.formatDuration(this.cropEnd - this.cropStart);
+        
+        // Update visual track
+        const track = document.getElementById('crop-track');
+        const startPercent = (this.cropStart / this.videoDuration) * 100;
+        const endPercent = (this.cropEnd / this.videoDuration) * 100;
+        track.style.left = startPercent + '%';
+        track.style.width = (endPercent - startPercent) + '%';
+    }
+
+    previewCrop() {
+        this.previewVideo.currentTime = this.cropStart;
+        this.previewVideo.play();
+        
+        const stopPreview = () => {
+            if (this.previewVideo.currentTime >= this.cropEnd) {
+                this.previewVideo.pause();
+                this.previewVideo.removeEventListener('timeupdate', stopPreview);
+            }
+        };
+        
+        this.previewVideo.addEventListener('timeupdate', stopPreview);
+    }
+
+    toggleCropPlayback() {
+        if (this.previewVideo.paused) {
+            this.previewVideo.play();
+            this.playPauseBtn.innerHTML = '<i data-feather="pause" class="h-4 w-4"></i>';
+        } else {
+            this.previewVideo.pause();
+            this.playPauseBtn.innerHTML = '<i data-feather="play" class="h-4 w-4"></i>';
+        }
+        feather.replace();
+    }
+
+    applyCrop() {
+        // Set crop values
+        document.getElementById('crop-start-time').value = this.cropStart;
+        document.getElementById('crop-end-time').value = this.cropEnd;
+        
+        // Hide crop alert and enable publish
+        this.hideCropAlert();
+        this.closeCropInterface();
+        
+        // Update duration display
+        document.getElementById('video-duration').textContent = this.formatDuration(this.cropEnd - this.cropStart);
+        
+        // Show success message
+        const cropAlert = document.getElementById('crop-alert');
+        cropAlert.innerHTML = `
+            <div class="flex items-start">
+                <i data-feather="check-circle" class="h-5 w-5 text-green-600 mr-2 mt-0.5"></i>
+                <div class="text-left">
+                    <p class="text-sm font-medium text-green-800">Video cropped successfully</p>
+                    <p class="text-sm text-green-700">
+                        Duration: ${this.formatDuration(this.cropEnd - this.cropStart)} 
+                        (${this.formatDuration(this.cropStart)} - ${this.formatDuration(this.cropEnd)})
+                    </p>
+                </div>
+            </div>
+        `;
+        cropAlert.classList.remove('hidden');
+        cropAlert.className = cropAlert.className.replace('bg-yellow-50 border-yellow-200', 'bg-green-50 border-green-200');
+        
+        // Re-initialize feather icons
+        feather.replace();
+    }
+
+    closeCropInterface() {
+        if (this.cropInterface) {
+            this.cropInterface.classList.add('hidden');
+            
+            // Hide crop mode indicator
+            const cropIndicator = document.getElementById('crop-progress-indicator');
+            if (cropIndicator) {
+                cropIndicator.classList.add('hidden');
+            }
+            
+            // Show the crop button again if video still needs cropping
+            if (this.videoDuration > 15) {
+                const cropBtn = document.getElementById('open-crop-tool');
+                if (cropBtn) {
+                    cropBtn.style.display = 'inline-flex';
+                    cropBtn.classList.remove('hidden');
+                }
+                
+                // Show crop alert again
+                const cropAlert = document.getElementById('crop-alert');
+                if (cropAlert) {
+                    cropAlert.classList.remove('hidden');
+                }
+            }
+        }
+    }
+
+    resetUpload() {
+        this.fileInput.value = '';
+        document.getElementById('video-preview').classList.add('hidden');
+        document.getElementById('upload-placeholder').classList.remove('hidden');
+        this.hideCropAlert();
+        
+        if (this.previewVideo.src) {
+            URL.revokeObjectURL(this.previewVideo.src);
+        }
+        
+        this.currentFile = null;
+    }
+
+    resetForm() {
+        document.getElementById('reel-upload-form').reset();
+        this.resetUpload();
+    }
+
+    async handleSubmit(e) {
+        e.preventDefault();
+        console.log('Form submission started');
+        
+        if (!this.currentFile) {
+            alert('Please select a video file');
+            return;
+        }
+
+        // Check if video needs cropping and hasn't been cropped
+        if (this.videoDuration > 15) {
+            const cropStart = document.getElementById('crop-start-time').value;
+            const cropEnd = document.getElementById('crop-end-time').value;
+            
+            if (!cropStart || !cropEnd || (parseFloat(cropEnd) - parseFloat(cropStart)) > 14) {
+                alert('Please crop your video to 14 seconds or less before publishing.');
+                return;
+            }
+        }
+
+        // Show loading state
+        const submitBtn = document.getElementById('publish-reel-btn');
+        if (!submitBtn) {
+            console.error('Publish button not found');
+            return;
+        }
+        
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i data-feather="loader" class="h-4 w-4 inline mr-1 animate-spin"></i>Publishing...';
+        
+        // Show progress
+        const progressDiv = document.getElementById('upload-progress');
+        if (progressDiv) {
+            progressDiv.classList.remove('hidden');
+        }
+        
+        // Simulate progress
+        this.simulateProgress();
+        
+        // Create FormData
+        const formData = new FormData();
+        formData.append('video_file', this.currentFile);
+        formData.append('title', document.getElementById('reel-title').value);
+        formData.append('hashtags_text', document.getElementById('reel-hashtags').value);
+        formData.append('location', document.getElementById('reel-location').value);
+        
+        const cropStart = document.getElementById('crop-start-time').value;
+        const cropEnd = document.getElementById('crop-end-time').value;
+        
+        if (cropStart) formData.append('crop_start_time', cropStart);
+        if (cropEnd) formData.append('crop_end_time', cropEnd);
+
+        try {
+            console.log('Sending request to /content/create-reel/');
+            const response = await fetch('/content/create-reel/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'X-Requested-With': 'XMLHttpRequest'  // Mark as AJAX request
+                }
+            });
+
+            console.log('Response status:', response.status);
+            
+            if (response.ok) {
+                const result = await response.json();
+                console.log('Upload success:', result);
+                
+                // Show optimization results if available
+                let successMessage = 'Reel published successfully!';
+                if (result.compression_stats) {
+                    const stats = result.compression_stats;
+                    successMessage += `\n\nOptimization Results:
+                    • Original size: ${stats.original_size_mb.toFixed(1)} MB
+                    • Optimized size: ${stats.compressed_size_mb.toFixed(1)} MB
+                    • Storage saved: ${stats.reduction_mb.toFixed(1)} MB (${stats.reduction_percent.toFixed(1)}%)`;
+                }
+                
+                // Show success message
+                alert(successMessage);
+                this.hide();
+                
+                // Always redirect to home/feed page after upload
+                console.log('Redirecting to home/feed page');
+                window.location.href = '/accounts/feed/';
+            } else {
+                const errorData = await response.text();
+                console.error('Upload failed with status:', response.status);
+                console.error('Error response:', errorData);
+                alert(`Failed to upload reel (Status: ${response.status}). Please try again.`);
+            }
+        } catch (error) {
+            console.error('Upload error:', error);
+            alert('Network error occurred. Please check your connection and try again.');
+        } finally {
+            // Reset button
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            document.getElementById('upload-progress').classList.add('hidden');
+        }
+    }
+
+    simulateProgress() {
+        let progress = 0;
+        const progressBar = document.getElementById('progress-bar');
+        
+        const interval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress > 90) progress = 90;
+            
+            progressBar.style.width = progress + '%';
+            
+            if (progress >= 90) {
+                clearInterval(interval);
+            }
+        }, 200);
+    }
+
+    formatDuration(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+}
+
+// Global functions
+let reelUploadModal;
+
+function openReelModal() {
+    console.log('openReelModal called');
+    
+    // Debug: Check if required elements exist
+    const modal = document.getElementById('reel-upload-modal');
+    console.log('Modal element found:', !!modal);
+    
+    if (!modal) {
+        console.error('Modal element with ID "reel-upload-modal" not found!');
+        console.log('Available elements with "modal" in ID:', 
+            Array.from(document.querySelectorAll('[id*="modal"]')).map(el => el.id));
+        return;
+    }
+    
+    try {
+        // Reuse existing instance or create new one
+        if (!reelUploadModal) {
+            console.log('Creating new ReelUploadModal instance');
+            reelUploadModal = new ReelUploadModal();
+            console.log('Modal instance created successfully');
+        } else {
+            console.log('Reusing existing ReelUploadModal instance');
+        }
+        
+        console.log('Showing modal');
+        reelUploadModal.show();
+        console.log('Modal show method called');
+    } catch (error) {
+        console.error('Error creating or showing modal:', error);
+        console.error('Error stack:', error.stack);
+    }
+}
+
+function openCropModal() {
+    console.log('openCropModal called directly');
+    if (reelUploadModal) {
+        reelUploadModal.openCropTool();
+    } else {
+        console.error('reelUploadModal not initialized');
+    }
+}
+
+function showCropInterface() {
+    console.log('showCropInterface called directly');
+    if (reelUploadModal) {
+        reelUploadModal.openCropTool();
+    } else {
+        console.error('reelUploadModal not initialized');
+    }
+}
+
+function closeReelModal() {
+    if (reelUploadModal) {
+        reelUploadModal.hide();
+    }
+}
+
+function closeCropInterface() {
+    if (reelUploadModal) {
+        reelUploadModal.closeCropInterface();
+    }
+}
+
+function quickCrop(duration) {
+    if (reelUploadModal) {
+        reelUploadModal.cropStart = 0;
+        reelUploadModal.cropEnd = Math.min(duration, reelUploadModal.videoDuration);
+        reelUploadModal.updateCropSliders();
+    }
+}
+
+function quickCropEnd(duration) {
+    if (reelUploadModal) {
+        reelUploadModal.cropEnd = reelUploadModal.videoDuration;
+        reelUploadModal.cropStart = Math.max(0, reelUploadModal.videoDuration - duration);
+        reelUploadModal.updateCropSliders();
+    }
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('DOM loaded, initializing Reels functionality');
+    
+    // Test if modal element exists
+    const testModal = document.getElementById('reel-upload-modal');
+    console.log('Modal element test on DOM ready:', !!testModal);
+    if (testModal) {
+        console.log('Modal element classes:', testModal.className);
+    } else {
+        console.error('Modal element not found on DOM ready!');
+        console.log('All elements with "reel" in ID:', 
+            Array.from(document.querySelectorAll('[id*="reel"]')).map(el => ({id: el.id, tag: el.tagName})));
+    }
+    
+    feather.replace();
+    
+    // Add event listeners for Reels buttons as backup
+    const reelLinks = document.querySelectorAll('[onclick*="openReelModal"]');
+    console.log('Found', reelLinks.length, 'reel links');
+    
+    reelLinks.forEach((link, index) => {
+        console.log('Adding event listener to reel link', index);
+        link.addEventListener('click', function(e) {
+            console.log('Reel link clicked via event listener');
+            e.preventDefault();
+            e.stopPropagation();
+            openReelModal();
+            return false;
+        });
+    });
+});
+</script>

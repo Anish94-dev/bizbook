@@ -10,6 +10,12 @@ import uuid
 
 User = get_user_model()
 
+# Import chat models
+from .chat_models import (
+    UserEncryptionKey, Conversation, ConversationParticipant, Message, 
+    MessageReceipt, ChatSettings, BlockedUser, TypingStatus, OnlineStatus
+)
+
 
 class Follow(models.Model):
     """Enhanced user following system with analytics"""
@@ -218,6 +224,70 @@ class Comment(models.Model):
         return f"{self.user.username}: {self.content[:50]}..."
 
 
+class Reaction(models.Model):
+    """Emoji reactions for posts and reels (Facebook-style). Exactly one reaction per user per item."""
+
+    REACTION_CHOICES = [
+        ('like', 'Like'),
+        ('love', 'Love'),
+        ('care', 'Care'),
+        ('haha', 'Haha'),
+        ('wow', 'Wow'),
+        ('sad', 'Sad'),
+        ('angry', 'Angry'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reactions')
+    post = models.ForeignKey('content.Post', on_delete=models.CASCADE, null=True, blank=True, related_name='reactions')
+    reel = models.ForeignKey('content.Reel', on_delete=models.CASCADE, null=True, blank=True, related_name='reactions')
+    reaction_type = models.CharField(max_length=10, choices=REACTION_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('Reaction')
+        verbose_name_plural = _('Reactions')
+        ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    (models.Q(post__isnull=False) & models.Q(reel__isnull=True)) |
+                    (models.Q(post__isnull=True) & models.Q(reel__isnull=False))
+                ),
+                name='reaction_exactly_one_target'
+            ),
+            models.UniqueConstraint(
+                fields=['user', 'post'],
+                condition=models.Q(post__isnull=False),
+                name='unique_user_post_reaction'
+            ),
+            models.UniqueConstraint(
+                fields=['user', 'reel'],
+                condition=models.Q(reel__isnull=False),
+                name='unique_user_reel_reaction'
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['user', 'created_at'], name='reaction_user_created_idx'),
+            models.Index(fields=['post'], name='reaction_post_idx'),
+            models.Index(fields=['reel'], name='reaction_reel_idx'),
+        ]
+
+    def clean(self):
+        targets = [self.post, self.reel]
+        if sum(bool(t) for t in targets) != 1:
+            raise ValidationError("Exactly one of post or reel must be set for a Reaction")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        target = self.post or self.reel
+        target_type = 'post' if self.post else 'reel'
+        return f"{self.user.username} reacted {self.reaction_type} to {target_type} {getattr(target, 'id', '')}"
+
+
 class Share(models.Model):
     """Professional share system with tracking"""
     
@@ -237,7 +307,8 @@ class Share(models.Model):
     
     # Generic foreign key for any content type
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
-    object_id = models.PositiveIntegerField()
+    # Use UUIDField to match Post/Reel primary keys
+    object_id = models.UUIDField(null=True, blank=True)
     content_object = GenericForeignKey('content_type', 'object_id')
     
     share_type = models.CharField(max_length=20, choices=SHARE_TYPE_CHOICES, default='internal')
@@ -373,3 +444,37 @@ class Notification(models.Model):
             self.is_read = True
             self.is_seen = True
             self.save(update_fields=['is_read', 'is_seen'])
+
+
+class SavedContent(models.Model):
+    """Model for saving content (posts, reels) for later viewing"""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='saved_content'
+    )
+    content_type = models.CharField(
+        max_length=20,
+        choices=[
+            ('post', 'Post'),
+            ('reel', 'Reel'),
+        ]
+    )
+    content_id = models.UUIDField()
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        unique_together = ['user', 'content_type', 'content_id']
+        verbose_name = _('Saved Content')
+        verbose_name_plural = _('Saved Content')
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'created_at'], name='saved_content_user_created_idx'),
+            models.Index(fields=['user', 'content_type'], name='saved_content_user_type_idx'),
+        ]
+    
+    def __str__(self):
+        return f"{self.user.username} saved {self.content_type} {self.content_id}"

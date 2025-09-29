@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Crop Video - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .video-container {
+        position: relative;
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    .timeline {
+        position: relative;
+        height: 60px;
+        background: linear-gradient(90deg, #f3f4f6, #e5e7eb);
+        border-radius: 4px;
+        margin: 20px 0;
+    }
+    
+    .timeline-track {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        background: linear-gradient(90deg, #6366f1, #8b5cf6);
+        border-radius: 4px;
+        opacity: 0.8;
+    }
+    
+    .timeline-handle {
+        position: absolute;
+        top: -5px;
+        width: 20px;
+        height: 70px;
+        background: #fff;
+        border: 2px solid #6366f1;
+        border-radius: 4px;
+        cursor: ew-resize;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    
+    .timeline-handle:hover {
+        background: #f8faff;
+    }
+    
+    .time-display {
+        font-family: 'Courier New', monospace;
+        font-weight: bold;
+        font-size: 1.1rem;
+    }
+    
+    .crop-preview {
+        max-height: 500px;
+        width: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8 px-4">
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <!-- Header -->
+        <div class="px-6 py-4 border-b border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                        <i data-feather="scissors" class="h-6 w-6 mr-2 text-indigo-600"></i>
+                        Crop Your Video
+                    </h1>
+                    <p class="text-gray-600 mt-1">Select up to 14 seconds from your video</p>
+                </div>
+                
+                <div class="text-right">
+                    <div class="text-sm text-gray-500">Original Duration</div>
+                    <div class="text-lg font-bold text-gray-900">{{ video_duration|floatformat:1 }}s</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <!-- Video Preview -->
+            <div class="mb-6">
+                <div class="video-container mb-4">
+                    <video id="crop-video" class="crop-preview" controls>
+                        <source src="#" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                
+                <!-- Timeline Scrubber -->
+                <div class="timeline-container">
+                    <div class="timeline" id="timeline">
+                        <div class="timeline-track" id="timeline-track"></div>
+                        <div class="timeline-handle" id="start-handle" data-handle="start"></div>
+                        <div class="timeline-handle" id="end-handle" data-handle="end"></div>
+                    </div>
+                    
+                    <!-- Time Controls -->
+                    <div class="flex justify-between items-center mt-4">
+                        <div class="text-center">
+                            <div class="text-sm text-gray-500 mb-1">Start Time</div>
+                            <div class="time-display text-indigo-600" id="start-time">00:00</div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="text-sm text-gray-500 mb-1">Duration</div>
+                            <div class="time-display text-green-600" id="crop-duration">00:00</div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <div class="text-sm text-gray-500 mb-1">End Time</div>
+                            <div class="time-display text-indigo-600" id="end-time">00:00</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Selection Buttons -->
+                    <div class="flex justify-center space-x-2 mt-4">
+                        <button type="button" class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-full transition-colors" onclick="quickSelect(5)">
+                            First 5s
+                        </button>
+                        <button type="button" class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-full transition-colors" onclick="quickSelect(10)">
+                            First 10s
+                        </button>
+                        <button type="button" class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-full transition-colors" onclick="quickSelect(14)">
+                            First 14s
+                        </button>
+                        <button type="button" class="px-3 py-1 text-xs bg-gray-100 hover:bg-gray-200 rounded-full transition-colors" onclick="quickSelectEnd(14)">
+                            Last 14s
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Crop Form -->
+            <form method="post" enctype="multipart/form-data" id="crop-form" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Hidden video file field -->
+                {{ form.video_file }}
+                
+                <!-- Hidden time fields -->
+                <input type="hidden" id="crop-start-input" name="crop_start_time" value="0">
+                <input type="hidden" id="crop-end-input" name="crop_end_time" value="14">
+                
+                <!-- Reel Details -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Title -->
+                    <div class="md:col-span-2">
+                        <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                            Title <span class="text-red-500">*</span>
+                        </label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-red-600 text-sm mt-1">
+                                {{ form.title.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Description -->
+                    <div class="md:col-span-2">
+                        <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                            Description
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-red-600 text-sm mt-1">
+                                {{ form.description.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex justify-between items-center pt-6 border-t border-gray-100">
+                    <a href="{% url 'content:reels_feed' %}" class="text-gray-500 hover:text-gray-700">
+                        ← Back to Reels
+                    </a>
+                    
+                    <div class="space-x-3">
+                        <button type="button" id="preview-crop" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors">
+                            <i data-feather="play" class="h-4 w-4 inline mr-1"></i>
+                            Preview
+                        </button>
+                        
+                        <button type="submit" id="save-reel" class="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors">
+                            <i data-feather="check" class="h-4 w-4 inline mr-1"></i>
+                            Create Reel
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+class VideoCropper {
+    constructor() {
+        this.video = document.getElementById('crop-video');
+        this.timeline = document.getElementById('timeline');
+        this.startHandle = document.getElementById('start-handle');
+        this.endHandle = document.getElementById('end-handle');
+        this.track = document.getElementById('timeline-track');
+        
+        this.startTime = 0;
+        this.endTime = Math.min(14, {{ video_duration }});
+        this.videoDuration = {{ video_duration }};
+        this.maxCropDuration = {{ max_crop_duration }};
+        
+        this.isDragging = false;
+        this.currentHandle = null;
+        
+        this.init();
+    }
+
+    init() {
+        // Load video from session storage or temp file
+        this.loadVideo();
+        this.bindEvents();
+        this.updateUI();
+    }
+
+    loadVideo() {
+        // In a real implementation, you'd load the video from a temporary URL
+        // For now, we'll simulate with a placeholder
+        console.log('Loading video for cropping...');
+        
+        this.video.addEventListener('loadedmetadata', () => {
+            this.videoDuration = this.video.duration;
+            this.endTime = Math.min(this.maxCropDuration, this.videoDuration);
+            this.updateUI();
+        });
+    }
+
+    bindEvents() {
+        // Handle dragging
+        this.startHandle.addEventListener('mousedown', (e) => this.startDrag(e, 'start'));
+        this.endHandle.addEventListener('mousedown', (e) => this.startDrag(e, 'end'));
+        
+        document.addEventListener('mousemove', (e) => this.drag(e));
+        document.addEventListener('mouseup', () => this.stopDrag());
+        
+        // Timeline click
+        this.timeline.addEventListener('click', (e) => this.timelineClick(e));
+        
+        // Preview button
+        document.getElementById('preview-crop').addEventListener('click', () => this.previewCrop());
+        
+        // Form submission
+        document.getElementById('crop-form').addEventListener('submit', (e) => this.handleSubmit(e));
+        
+        // Video time update
+        this.video.addEventListener('timeupdate', () => this.onTimeUpdate());
+    }
+
+    startDrag(e, handle) {
+        e.preventDefault();
+        this.isDragging = true;
+        this.currentHandle = handle;
+        document.body.style.cursor = 'ew-resize';
+    }
+
+    drag(e) {
+        if (!this.isDragging) return;
+
+        const rect = this.timeline.getBoundingClientRect();
+        const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+        const ratio = x / rect.width;
+        const time = ratio * this.videoDuration;
+
+        if (this.currentHandle === 'start') {
+            this.startTime = Math.max(0, Math.min(time, this.endTime - 0.5));
+        } else {
+            this.endTime = Math.max(this.startTime + 0.5, Math.min(time, this.videoDuration));
+        }
+
+        // Enforce max crop duration
+        if (this.endTime - this.startTime > this.maxCropDuration) {
+            if (this.currentHandle === 'end') {
+                this.endTime = this.startTime + this.maxCropDuration;
+            } else {
+                this.startTime = this.endTime - this.maxCropDuration;
+            }
+        }
+
+        this.updateUI();
+    }
+
+    stopDrag() {
+        this.isDragging = false;
+        this.currentHandle = null;
+        document.body.style.cursor = '';
+    }
+
+    timelineClick(e) {
+        if (this.isDragging) return;
+
+        const rect = this.timeline.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const ratio = x / rect.width;
+        const clickTime = ratio * this.videoDuration;
+
+        // Move closest handle
+        const startDistance = Math.abs(clickTime - this.startTime);
+        const endDistance = Math.abs(clickTime - this.endTime);
+
+        if (startDistance < endDistance) {
+            this.startTime = Math.max(0, Math.min(clickTime, this.endTime - 0.5));
+        } else {
+            this.endTime = Math.max(this.startTime + 0.5, Math.min(clickTime, this.videoDuration));
+        }
+
+        this.updateUI();
+    }
+
+    updateUI() {
+        const timelineWidth = this.timeline.offsetWidth;
+        
+        // Update handles position
+        const startPos = (this.startTime / this.videoDuration) * timelineWidth;
+        const endPos = (this.endTime / this.videoDuration) * timelineWidth;
+        
+        this.startHandle.style.left = `${startPos - 10}px`;
+        this.endHandle.style.left = `${endPos - 10}px`;
+        
+        // Update track
+        this.track.style.left = `${startPos}px`;
+        this.track.style.width = `${endPos - startPos}px`;
+        
+        // Update time displays
+        document.getElementById('start-time').textContent = this.formatTime(this.startTime);
+        document.getElementById('end-time').textContent = this.formatTime(this.endTime);
+        document.getElementById('crop-duration').textContent = this.formatTime(this.endTime - this.startTime);
+        
+        // Update hidden form fields
+        document.getElementById('crop-start-input').value = this.startTime;
+        document.getElementById('crop-end-input').value = this.endTime;
+        
+        // Validate duration
+        const duration = this.endTime - this.startTime;
+        const saveButton = document.getElementById('save-reel');
+        
+        if (duration > this.maxCropDuration) {
+            saveButton.disabled = true;
+            saveButton.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+            saveButton.disabled = false;
+            saveButton.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    }
+
+    previewCrop() {
+        this.video.currentTime = this.startTime;
+        this.video.play();
+        
+        // Stop at end time
+        const stopAtEnd = () => {
+            if (this.video.currentTime >= this.endTime) {
+                this.video.pause();
+                this.video.removeEventListener('timeupdate', stopAtEnd);
+            }
+        };
+        
+        this.video.addEventListener('timeupdate', stopAtEnd);
+    }
+
+    onTimeUpdate() {
+        // Visual feedback during playback
+        const currentTime = this.video.currentTime;
+        if (currentTime >= this.startTime && currentTime <= this.endTime) {
+            // Highlight current position on timeline
+            const timelineWidth = this.timeline.offsetWidth;
+            const currentPos = (currentTime / this.videoDuration) * timelineWidth;
+            
+            // You could add a playhead indicator here
+        }
+    }
+
+    handleSubmit(e) {
+        const duration = this.endTime - this.startTime;
+        
+        if (duration > this.maxCropDuration) {
+            e.preventDefault();
+            alert(`Crop duration cannot exceed ${this.maxCropDuration} seconds`);
+            return;
+        }
+        
+        if (duration < 0.5) {
+            e.preventDefault();
+            alert('Crop duration must be at least 0.5 seconds');
+            return;
+        }
+        
+        // Show loading state
+        const saveButton = document.getElementById('save-reel');
+        saveButton.disabled = true;
+        saveButton.innerHTML = '<i data-feather="loader" class="h-4 w-4 inline mr-1 animate-spin"></i>Processing...';
+    }
+
+    formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        const ms = Math.floor((seconds % 1) * 10);
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${ms}`;
+    }
+}
+
+// Quick selection functions
+function quickSelect(duration) {
+    window.cropper.startTime = 0;
+    window.cropper.endTime = Math.min(duration, window.cropper.videoDuration);
+    window.cropper.updateUI();
+}
+
+function quickSelectEnd(duration) {
+    window.cropper.endTime = window.cropper.videoDuration;
+    window.cropper.startTime = Math.max(0, window.cropper.videoDuration - duration);
+    window.cropper.updateUI();
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    window.cropper = new VideoCropper();
+    feather.replace();
+});
+</script>
+{% endblock %}

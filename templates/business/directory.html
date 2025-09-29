@@ -6,12 +6,13 @@
 {% block extra_css %}
 <style>
     .business-card {
-        transition: all 0.3s ease;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         cursor: pointer;
+        backdrop-filter: blur(10px);
     }
     .business-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     }
     .filter-sidebar {
         height: calc(100vh - 120px);
@@ -20,368 +21,521 @@
     .verified-badge {
         background: linear-gradient(45deg, #10b981, #059669);
     }
+    .hero-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .search-container {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .filter-chip {
+        transition: all 0.2s ease;
+    }
+    .filter-chip:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .empty-state {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    }
+    .category-badge {
+        background: linear-gradient(45deg, #8b5cf6, #a78bfa);
+    }
+    .stats-counter {
+        background: linear-gradient(45deg, #06b6d4, #0891b2);
+    }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50">
-    <!-- Search Header -->
-    <div class="bg-white border-b border-gray-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900">Business Directory</h1>
-                    <p class="text-gray-600 mt-1">Discover amazing businesses in your area</p>
+<div class="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
+    <!-- Hero Search Section -->
+    <div class="hero-gradient relative overflow-hidden">
+        <div class="absolute inset-0 bg-black opacity-20"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">
+                    Discover Amazing Businesses
+                </h1>
+                <p class="text-xl text-white/90 max-w-2xl mx-auto">
+                    Connect with thousands of verified businesses in your area. Find services, products, and opportunities.
+                </p>
+            </div>
+            
+            <!-- Enhanced Search Bar -->
+            <form method="get" class="max-w-4xl mx-auto">
+                <div class="search-container rounded-2xl p-2 shadow-xl">
+                    <div class="flex flex-col md:flex-row gap-2">
+                        <!-- Search Input -->
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i data-feather="search" class="h-5 w-5 text-gray-400"></i>
+                            </div>
+                            <input 
+                                type="text" 
+                                name="search" 
+                                value="{{ search_query }}"
+                                placeholder="Search businesses, services, products..." 
+                                class="block w-full pl-12 pr-4 py-4 border-0 rounded-xl text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white/50 backdrop-blur"
+                            >
+                        </div>
+                        
+                        <!-- Location Input -->
+                        <div class="relative md:w-64">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i data-feather="map-pin" class="h-5 w-5 text-gray-400"></i>
+                            </div>
+                            <input 
+                                type="text" 
+                                name="location" 
+                                value="{{ location }}"
+                                placeholder="Location..." 
+                                class="block w-full pl-12 pr-4 py-4 border-0 rounded-xl text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white/50 backdrop-blur"
+                            >
+                        </div>
+                        
+                        <!-- Search Button -->
+                        <button type="submit" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-xl font-semibold hover:from-purple-700 hover:to-blue-700 transition-all duration-200 transform hover:scale-105 shadow-lg">
+                            <i data-feather="search" class="h-5 w-5 md:mr-2"></i>
+                            <span class="hidden md:inline">Search</span>
+                        </button>
+                    </div>
                 </div>
-                
-                <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3">
-                    <!-- Search Box -->
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i data-feather="search" class="h-5 w-5 text-gray-400"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            name="search" 
-                            value="{{ search_query }}"
-                            placeholder="Search businesses..." 
-                            class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-purple-500 focus:border-purple-500 sm:text-sm"
-                        >
-                    </div>
-                    
-                    <!-- Location Filter -->
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <i data-feather="map-pin" class="h-5 w-5 text-gray-400"></i>
-                        </div>
-                        <input 
-                            type="text" 
-                            name="location" 
-                            value="{{ location }}"
-                            placeholder="Location..." 
-                            class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-purple-500 focus:border-purple-500 sm:text-sm"
-                        >
-                    </div>
-                    
-                    <button class="btn btn-primary whitespace-nowrap">
-                        <i data-feather="search" class="h-4 w-4 mr-2"></i>
-                        Search
-                    </button>
+            </form>
+            
+            <!-- Quick Stats -->
+            <div class="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
+                <div class="stats-counter rounded-lg p-4 text-center text-white">
+                    <div class="text-2xl font-bold">1,247+</div>
+                    <div class="text-sm opacity-90">Businesses</div>
+                </div>
+                <div class="stats-counter rounded-lg p-4 text-center text-white">
+                    <div class="text-2xl font-bold">89+</div>
+                    <div class="text-sm opacity-90">Categories</div>
+                </div>
+                <div class="stats-counter rounded-lg p-4 text-center text-white">
+                    <div class="text-2xl font-bold">50+</div>
+                    <div class="text-sm opacity-90">Cities</div>
+                </div>
+                <div class="stats-counter rounded-lg p-4 text-center text-white">
+                    <div class="text-2xl font-bold">4.8★</div>
+                    <div class="text-sm opacity-90">Avg Rating</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            <!-- Filters Sidebar -->
-            <div class="lg:col-span-1">
-                <div class="filter-sidebar bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-                    <h3 class="font-semibold text-gray-900 mb-4">Filters</h3>
-                    
-                    <!-- Categories -->
-                    <div class="mb-6">
-                        <h4 class="font-medium text-gray-800 mb-3">Categories</h4>
-                        <div class="space-y-2">
-                            <a href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort={{ sort_by }}" 
-                               class="block text-sm {% if not current_category %}text-purple-600 font-medium{% else %}text-gray-600 hover:text-purple-600{% endif %}">
-                                All Categories
-                            </a>
-                            {% for category in categories %}
-                            <a href="?category={{ category.id }}{% if search_query %}&search={{ search_query }}{% endif %}{% if location %}&location={{ location }}{% endif %}&sort={{ sort_by }}" 
-                               class="block text-sm {% if category.id|stringformat:'s' == current_category %}text-purple-600 font-medium{% else %}text-gray-600 hover:text-purple-600{% endif %}">
-                                {{ category.name }}
-                                <span class="text-gray-400 text-xs ml-1">({{ category.businesses.count }})</span>
-                            </a>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    
-                    <!-- Sort Options -->
-                    <div class="mb-6">
-                        <h4 class="font-medium text-gray-800 mb-3">Sort By</h4>
-                        <div class="space-y-2">
-                            <a href="?{% if current_category %}category={{ current_category }}&{% endif %}{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort=rating" 
-                               class="block text-sm {% if sort_by == 'rating' %}text-purple-600 font-medium{% else %}text-gray-600 hover:text-purple-600{% endif %}">
-                                Highest Rated
-                            </a>
-                            <a href="?{% if current_category %}category={{ current_category }}&{% endif %}{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort=followers" 
-                               class="block text-sm {% if sort_by == 'followers' %}text-purple-600 font-medium{% else %}text-gray-600 hover:text-purple-600{% endif %}">
-                                Most Popular
-                            </a>
-                            <a href="?{% if current_category %}category={{ current_category }}&{% endif %}{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort=newest" 
-                               class="block text-sm {% if sort_by == 'newest' %}text-purple-600 font-medium{% else %}text-gray-600 hover:text-purple-600{% endif %}">
-                                Newest First
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <!-- Quick Actions -->
-                    <div class="pt-6 border-t border-gray-200">
-                        <a href="{% url 'business:create' %}" class="w-full btn btn-primary text-center">
-                            <i data-feather="plus" class="h-4 w-4 mr-2"></i>
-                            Add Your Business
-                        </a>
-                    </div>
-                </div>
+    <!-- Filter Chips -->
+    <div class="bg-white border-b border-gray-200 sticky top-16 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center space-x-2 overflow-x-auto pb-2">
+                <span class="text-sm font-medium text-gray-700 whitespace-nowrap mr-4">Quick Filters:</span>
+                
+                <a href="?{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}verified=true" 
+                   class="filter-chip inline-flex items-center px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap {% if verification_status == 'verified' %}bg-green-100 text-green-800{% else %}bg-gray-100 text-gray-700 hover:bg-green-50{% endif %}">
+                    <i data-feather="check-circle" class="h-4 w-4 mr-1"></i>
+                    Verified Only
+                </a>
+                
+                {% for category in categories|slice:":5" %}
+                <a href="?category={{ category.id }}{% if search_query %}&search={{ search_query }}{% endif %}{% if location %}&location={{ location }}{% endif %}&sort={{ sort_by }}" 
+                   class="filter-chip inline-flex items-center px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap {% if category.id|stringformat:'s' == current_category %}bg-purple-100 text-purple-800{% else %}bg-gray-100 text-gray-700 hover:bg-purple-50{% endif %}">
+                    {{ category.name }}
+                </a>
+                {% endfor %}
+                
+                <button id="moreFiltersBtn" class="filter-chip inline-flex items-center px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap bg-gray-100 text-gray-700 hover:bg-gray-200">
+                    <i data-feather="sliders" class="h-4 w-4 mr-1"></i>
+                    More Filters
+                </button>
             </div>
-
-            <!-- Business Grid -->
-            <div class="lg:col-span-4">
-                <!-- Results Header -->
-                <div class="flex items-center justify-between mb-6">
-                    <div>
-                        <p class="text-gray-600">
-                            {% if businesses.paginator.count %}
-                                Showing {{ businesses.start_index }}-{{ businesses.end_index }} of {{ businesses.paginator.count }} businesses
-                            {% else %}
-                                No businesses found
-                            {% endif %}
-                        </p>
-                    </div>
-                    
-                    <div class="flex items-center space-x-4">
-                        <button class="p-2 text-gray-600 hover:text-purple-600 border border-gray-300 rounded-lg" title="Grid View">
+        </div>
+    </div>
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% if businesses %}
+            <!-- Results Header -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">
+                        {% if search_query %}
+                            Search Results for "{{ search_query }}"
+                        {% elif current_category %}
+                            {{ current_category }} Businesses
+                        {% else %}
+                            All Businesses
+                        {% endif %}
+                    </h2>
+                    <p class="text-gray-600 mt-1">
+                        {{ businesses.paginator.count }} business{{ businesses.paginator.count|pluralize }} found
+                    </p>
+                </div>
+                
+                <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                    <!-- View Toggle -->
+                    <div class="flex items-center bg-gray-100 rounded-lg p-1">
+                        <button id="gridViewBtn" class="p-2 rounded text-white bg-purple-600" title="Grid View">
                             <i data-feather="grid" class="h-4 w-4"></i>
                         </button>
-                        <button class="p-2 text-gray-400 hover:text-purple-600 border border-gray-300 rounded-lg" title="List View">
+                        <button id="listViewBtn" class="p-2 rounded text-gray-600 hover:text-purple-600" title="List View">
                             <i data-feather="list" class="h-4 w-4"></i>
                         </button>
                     </div>
+                    
+                    <!-- Sort Dropdown -->
+                    <div class="relative">
+                        <select name="sort" class="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                            <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Highest Rated</option>
+                            <option value="followers" {% if sort_by == 'followers' %}selected{% endif %}>Most Popular</option>
+                            <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+                            <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name A-Z</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                            <i data-feather="chevron-down" class="h-4 w-4 text-gray-400"></i>
+                        </div>
+                    </div>
                 </div>
+            </div>
 
-                <!-- Business Cards Grid -->
-                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {% for business in businesses %}
-                    <div class="business-card bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                        <!-- Business Image/Logo -->
-                        <div class="relative h-48 bg-gradient-to-br from-purple-400 to-blue-500">
-                            {% if business.cover_image %}
-                                <img src="{{ business.cover_image.url }}" alt="{{ business.name }}" class="w-full h-full object-cover">
-                            {% endif %}
-                            
-                            <!-- Verification Badge -->
-                            {% if business.verification_status == 'verified' %}
-                            <div class="absolute top-3 right-3">
-                                <div class="verified-badge text-white text-xs px-2 py-1 rounded-full flex items-center">
-                                    <i data-feather="check-circle" class="h-3 w-3 mr-1"></i>
-                                    Verified
-                                </div>
+            <!-- Business Cards Grid -->
+            <div id="businessGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for business in businesses %}
+                <div class="business-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300">
+                    <!-- Business Cover/Logo -->
+                    <div class="relative h-48 bg-gradient-to-br from-purple-400 to-blue-500">
+                        {% if business.cover_image %}
+                            <img src="{{ business.cover_image.url }}" alt="{{ business.name }}" class="w-full h-full object-cover">
+                        {% endif %}
+                        <div class="absolute inset-0 bg-black bg-opacity-20"></div>
+                        
+                        <!-- Verification Badge -->
+                        {% if business.verification_status == 'verified' %}
+                        <div class="absolute top-4 right-4">
+                            <div class="verified-badge text-white px-3 py-1 rounded-full text-xs font-semibold flex items-center">
+                                <i data-feather="check-circle" class="h-3 w-3 mr-1"></i>
+                                Verified
                             </div>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Business Logo -->
+                        <div class="absolute bottom-4 left-4">
+                            {% if business.logo %}
+                                <img src="{{ business.logo.url }}" alt="{{ business.name }}" class="w-16 h-16 rounded-xl border-4 border-white shadow-lg object-cover">
+                            {% else %}
+                                <div class="w-16 h-16 rounded-xl bg-white border-4 border-white shadow-lg flex items-center justify-center">
+                                    <span class="text-2xl font-bold text-purple-600">{{ business.name.0 }}</span>
+                                </div>
                             {% endif %}
-                            
-                            <!-- Business Logo -->
-                            <div class="absolute -bottom-8 left-6">
-                                {% if business.logo %}
-                                    <img src="{{ business.logo.url }}" alt="{{ business.name }}" class="w-16 h-16 rounded-lg border-4 border-white shadow-lg object-cover">
-                                {% else %}
-                                    <div class="w-16 h-16 rounded-lg border-4 border-white shadow-lg bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center">
-                                        <span class="text-white font-bold text-xl">{{ business.name.0 }}</span>
-                                    </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Business Info -->
+                    <div class="p-6">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex-1">
+                                <h3 class="text-lg font-bold text-gray-900 mb-1 line-clamp-2">{{ business.name }}</h3>
+                                {% if business.category %}
+                                <span class="category-badge inline-flex items-center px-2 py-1 rounded-full text-xs font-medium text-white">
+                                    {{ business.category.name }}
+                                </span>
                                 {% endif %}
                             </div>
                         </div>
-
-                        <!-- Business Info -->
-                        <div class="p-6 pt-12">
-                            <div class="flex items-start justify-between mb-3">
-                                <div class="flex-1">
-                                    <h3 class="font-semibold text-gray-900 text-lg mb-1 hover:text-purple-600">
-                                        <a href="{% url 'business:detail' business.id %}">{{ business.name }}</a>
-                                    </h3>
-                                    <p class="text-sm text-gray-600 mb-2">{{ business.category.name }}</p>
-                                </div>
+                        
+                        {% if business.tagline %}
+                        <p class="text-gray-600 text-sm mb-3 line-clamp-2">{{ business.tagline }}</p>
+                        {% endif %}
+                        
+                        <!-- Stats -->
+                        <div class="flex items-center justify-between text-sm text-gray-500 mb-4">
+                            <div class="flex items-center">
+                                <i data-feather="users" class="h-4 w-4 mr-1"></i>
+                                <span>{{ business.followers_count }} followers</span>
                             </div>
-                            
-                            <!-- Rating -->
-                            <div class="flex items-center mb-3">
-                                <div class="flex items-center">
-                                    {% for i in "12345" %}
-                                        {% if forloop.counter <= business.average_rating|default:0 %}
-                                            <i data-feather="star" class="h-4 w-4 text-yellow-400 fill-current"></i>
-                                        {% else %}
-                                            <i data-feather="star" class="h-4 w-4 text-gray-300"></i>
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
-                                <span class="ml-2 text-sm text-gray-600">
-                                    {{ business.average_rating|default:"New" }}
-                                    {% if business.reviews.count %}
-                                        ({{ business.reviews.count }} review{{ business.reviews.count|pluralize }})
-                                    {% endif %}
-                                </span>
-                            </div>
-                            
-                            <!-- Description -->
-                            {% if business.tagline %}
-                            <p class="text-gray-600 text-sm mb-4 line-clamp-2">{{ business.tagline }}</p>
-                            {% endif %}
-                            
-                            <!-- Location -->
-                            {% if business.city %}
-                            <div class="flex items-center text-sm text-gray-500 mb-4">
-                                <i data-feather="map-pin" class="h-4 w-4 mr-2"></i>
-                                {{ business.city }}{% if business.state %}, {{ business.state }}{% endif %}
+                            {% if business.average_rating > 0 %}
+                            <div class="flex items-center">
+                                <i data-feather="star" class="h-4 w-4 mr-1 text-yellow-500"></i>
+                                <span>{{ business.average_rating|floatformat:1 }}</span>
                             </div>
                             {% endif %}
-                            
-                            <!-- Actions -->
-                            <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-                                <div class="flex items-center space-x-4 text-sm text-gray-600">
-                                    <span class="flex items-center">
-                                        <i data-feather="users" class="h-4 w-4 mr-1"></i>
-                                        {{ business.followers_count }}
-                                    </span>
-                                    {% if business.phone %}
-                                    <span class="flex items-center">
-                                        <i data-feather="phone" class="h-4 w-4 mr-1"></i>
-                                        Contact
-                                    </span>
-                                    {% endif %}
-                                </div>
-                                
-                                <div class="flex space-x-2">
-                                    <button class="follow-btn text-xs bg-purple-600 text-white px-3 py-2 rounded-lg hover:bg-purple-700 transition duration-200" 
-                                            data-business-id="{{ business.id }}">
-                                        <i data-feather="plus" class="h-3 w-3 mr-1"></i>
-                                        Follow
-                                    </button>
-                                    <a href="{% url 'business:detail' business.id %}" 
-                                       class="text-xs bg-gray-100 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-200 transition duration-200">
-                                        View
-                                    </a>
-                                </div>
-                            </div>
+                        </div>
+                        
+                        <!-- Location -->
+                        {% if business.city %}
+                        <div class="flex items-center text-sm text-gray-500 mb-4">
+                            <i data-feather="map-pin" class="h-4 w-4 mr-2"></i>
+                            <span>{{ business.city }}, {{ business.state }}</span>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Action Buttons -->
+                        <div class="flex space-x-2">
+                            <a href="{% url 'business:detail' business.id %}" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white text-center py-2 px-4 rounded-lg font-medium transition-colors duration-200">
+                                View Details
+                            </a>
+                            <button class="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-200" title="Save Business">
+                                <i data-feather="bookmark" class="h-4 w-4 text-gray-600"></i>
+                            </button>
                         </div>
                     </div>
-                    {% empty %}
-                    <div class="col-span-full">
-                        <div class="text-center py-12">
-                            <i data-feather="search" class="h-16 w-16 text-gray-400 mx-auto mb-4"></i>
-                            <h3 class="text-xl font-semibold text-gray-900 mb-2">No businesses found</h3>
-                            <p class="text-gray-600 mb-6">Try adjusting your search criteria or explore different categories.</p>
-                            <div class="flex justify-center space-x-4">
-                                <a href="{% url 'business:directory' %}" class="btn btn-outline">
-                                    Clear Filters
-                                </a>
-                                <a href="{% url 'business:create' %}" class="btn btn-primary">
-                                    Add Your Business
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
                 </div>
+                {% endfor %}
+            </div>
 
-                <!-- Pagination -->
-                {% if businesses.has_other_pages %}
-                <div class="mt-12 flex items-center justify-center space-x-2">
+            <!-- Pagination -->
+            {% if businesses.has_other_pages %}
+            <div class="flex justify-center mt-12">
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
                     {% if businesses.has_previous %}
-                        <a href="?page=1{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if location %}&location={{ location }}{% endif %}&sort={{ sort_by }}" 
-                           class="px-3 py-2 text-sm text-gray-500 hover:text-purple-600">
-                            First
-                        </a>
-                        <a href="?page={{ businesses.previous_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if location %}&location={{ location }}{% endif %}&sort={{ sort_by }}" 
-                           class="px-3 py-2 text-sm text-gray-500 hover:text-purple-600">
-                            Previous
+                        <a href="?{% if current_category %}category={{ current_category }}&{% endif %}{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort={{ sort_by }}&page={{ businesses.previous_page_number }}" 
+                           class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                            <i data-feather="chevron-left" class="h-4 w-4"></i>
                         </a>
                     {% endif %}
                     
-                    <span class="px-4 py-2 text-sm font-medium text-purple-600 bg-purple-50 rounded-lg">
-                        Page {{ businesses.number }} of {{ businesses.paginator.num_pages }}
-                    </span>
+                    {% for page in businesses.paginator.page_range %}
+                        {% if page == businesses.number %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-purple-300 bg-purple-50 text-sm font-medium text-purple-600">{{ page }}</span>
+                        {% elif page == businesses.paginator.ELLIPSIS %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                        {% else %}
+                            <a href="?{% if current_category %}category={{ current_category }}&{% endif %}{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort={{ sort_by }}&page={{ page }}" 
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">{{ page }}</a>
+                        {% endif %}
+                    {% endfor %}
                     
                     {% if businesses.has_next %}
-                        <a href="?page={{ businesses.next_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if location %}&location={{ location }}{% endif %}&sort={{ sort_by }}" 
-                           class="px-3 py-2 text-sm text-gray-500 hover:text-purple-600">
-                            Next
+                        <a href="?{% if current_category %}category={{ current_category }}&{% endif %}{% if search_query %}search={{ search_query }}&{% endif %}{% if location %}location={{ location }}&{% endif %}sort={{ sort_by }}&page={{ businesses.next_page_number }}" 
+                           class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                            <i data-feather="chevron-right" class="h-4 w-4"></i>
                         </a>
-                        <a href="?page={{ businesses.paginator.num_pages }}{% if current_category %}&category={{ current_category }}{% endif %}{% if search_query %}&search={{ search_query }}{% endif %}{% if location %}&location={{ location }}{% endif %}&sort={{ sort_by }}" 
-                           class="px-3 py-2 text-sm text-gray-500 hover:text-purple-600">
-                            Last
+                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+
+        {% else %}
+            <!-- Empty State -->
+            <div class="text-center py-16">
+                <div class="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                    <i data-feather="search" class="h-12 w-12 text-gray-400"></i>
+                </div>
+                <h3 class="text-2xl font-semibold text-gray-900 mb-2">
+                    {% if search_query %}
+                        No businesses found for "{{ search_query }}"
+                    {% else %}
+                        No businesses available
+                    {% endif %}
+                </h3>
+                <p class="text-gray-600 mb-8">
+                    {% if search_query %}
+                        Try adjusting your search terms or filters to find what you're looking for.
+                    {% else %}
+                        Be the first to list your business in this directory.
+                    {% endif %}
+                </p>
+                <div class="space-y-4">
+                    {% if search_query %}
+                        <a href="{% url 'business:directory' %}" 
+                           class="inline-flex items-center px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors duration-200">
+                            <i data-feather="arrow-left" class="h-4 w-4 mr-2"></i>
+                            View All Businesses
+                        </a>
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'business:create' %}" 
+                           class="inline-flex items-center px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors duration-200 ml-4">
+                            <i data-feather="plus" class="h-4 w-4 mr-2"></i>
+                            Add Your Business
                         </a>
                     {% endif %}
                 </div>
-                {% endif %}
             </div>
-        </div>
+        {% endif %}
     </div>
 </div>
-{% endblock %}
 
-{% block extra_js %}
+<!-- JavaScript for Enhanced Functionality -->
 <script>
-    // Initialize Feather icons
-    feather.replace();
+document.addEventListener('DOMContentLoaded', function() {
+    // Search functionality
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    const searchForm = document.getElementById('searchForm');
     
-    // Follow business functionality
-    document.querySelectorAll('.follow-btn').forEach(btn => {
-        btn.addEventListener('click', async function() {
-            const businessId = this.dataset.businessId;
+    let searchTimeout;
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
             
-            try {
-                const response = await fetch(`/business/${businessId}/follow/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
-                    }
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    // Update button text and style
-                    if (data.following) {
-                        this.innerHTML = '<i data-feather="check" class="h-3 w-3 mr-1"></i>Following';
-                        this.classList.remove('bg-purple-600', 'hover:bg-purple-700');
-                        this.classList.add('bg-green-600', 'hover:bg-green-700');
-                    } else {
-                        this.innerHTML = '<i data-feather="plus" class="h-3 w-3 mr-1"></i>Follow';
-                        this.classList.remove('bg-green-600', 'hover:bg-green-700');
-                        this.classList.add('bg-purple-600', 'hover:bg-purple-700');
-                    }
-                    
-                    // Re-initialize Feather icons
-                    feather.replace();
-                }
-            } catch (error) {
-                console.error('Error following business:', error);
+            if (query.length >= 2) {
+                searchTimeout = setTimeout(() => {
+                    fetch(`/business/api/search/?q=${encodeURIComponent(query)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            displaySearchSuggestions(data.results);
+                        })
+                        .catch(error => console.error('Search error:', error));
+                }, 300);
+            } else {
+                hideSearchSuggestions();
             }
         });
-    });
-    
-    // Search functionality
-    document.addEventListener('DOMContentLoaded', function() {
-        const searchInput = document.querySelector('input[name="search"]');
-        const locationInput = document.querySelector('input[name="location"]');
-        const searchBtn = document.querySelector('.btn-primary');
         
-        function performSearch() {
-            const search = searchInput.value;
-            const location = locationInput.value;
-            const currentCategory = '{{ current_category }}';
-            const currentSort = '{{ sort_by }}';
-            
-            let url = '?';
-            if (currentCategory) url += `category=${currentCategory}&`;
-            if (search) url += `search=${encodeURIComponent(search)}&`;
-            if (location) url += `location=${encodeURIComponent(location)}&`;
-            if (currentSort) url += `sort=${currentSort}&`;
-            
-            window.location.href = url;
-        }
-        
-        searchBtn.addEventListener('click', performSearch);
-        
-        // Allow Enter key to trigger search
-        [searchInput, locationInput].forEach(input => {
-            input.addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    performSearch();
-                }
-            });
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                hideSearchSuggestions();
+            }
         });
-    });
+    }
+    
+    function displaySearchSuggestions(results) {
+        if (results && results.length > 0) {
+            searchResults.innerHTML = results.map(item => `
+                <div class="search-suggestion px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 mr-3">
+                            <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center">
+                                <i data-feather="building" class="h-4 w-4 text-purple-600"></i>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-sm font-medium text-gray-900">${item.name}</div>
+                            <div class="text-xs text-gray-500">${item.category || 'Business'}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            searchResults.classList.remove('hidden');
+            
+            // Add click handlers for suggestions
+            document.querySelectorAll('.search-suggestion').forEach((suggestion, index) => {
+                suggestion.addEventListener('click', () => {
+                    searchInput.value = results[index].name;
+                    hideSearchSuggestions();
+                    searchForm.submit();
+                });
+            });
+        } else {
+            hideSearchSuggestions();
+        }
+    }
+    
+    function hideSearchSuggestions() {
+        searchResults.classList.add('hidden');
+        searchResults.innerHTML = '';
+    }
+    
+    // View toggle functionality
+    const gridViewBtn = document.getElementById('gridViewBtn');
+    const listViewBtn = document.getElementById('listViewBtn');
+    const businessGrid = document.getElementById('businessGrid');
+    
+    if (gridViewBtn && listViewBtn) {
+        gridViewBtn.addEventListener('click', function() {
+            businessGrid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+            gridViewBtn.classList.add('text-white', 'bg-purple-600');
+            gridViewBtn.classList.remove('text-gray-600');
+            listViewBtn.classList.remove('text-white', 'bg-purple-600');
+            listViewBtn.classList.add('text-gray-600');
+        });
+        
+        listViewBtn.addEventListener('click', function() {
+            businessGrid.className = 'grid grid-cols-1 gap-4';
+            listViewBtn.classList.add('text-white', 'bg-purple-600');
+            listViewBtn.classList.remove('text-gray-600');
+            gridViewBtn.classList.remove('text-white', 'bg-purple-600');
+            gridViewBtn.classList.add('text-gray-600');
+        });
+    }
+    
+    // Initialize Feather icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+});
 </script>
+
+<style>
+/* Custom styles for enhanced UX */
+.verified-badge {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.category-badge {
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.business-card:hover {
+    transform: translateY(-4px);
+}
+
+.business-card:hover .bg-gradient-to-br {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1) !important;
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.backdrop-blur {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Search suggestions animation */
+#searchResults {
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Stats counter animation */
+@keyframes countUp {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.stats-card {
+    animation: countUp 0.6s ease-out forwards;
+}
+
+/* Filter chips hover effect */
+.filter-chip:hover {
+    transform: translateY(-2px);
+}
+
+/* Loading state for business cards */
+.business-card.loading {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .hero-gradient {
+        padding: 4rem 0;
+    }
+    
+    .search-container {
+        padding: 1.5rem;
+    }
+    
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
 {% endblock %}

@@ -11,23 +11,29 @@ from accounts.models import User
 
 def business_directory(request):
     """Business directory with filtering and search"""
-    businesses = Business.objects.filter(is_active=True).select_related('owner', 'category')
+    businesses = Business.objects.filter(is_active=True).select_related('owner', 'category').prefetch_related('services')
     
     # Filters
     category_id = request.GET.get('category')
     search_query = request.GET.get('search')
     location = request.GET.get('location')
     sort_by = request.GET.get('sort', 'rating')
+    business_type = request.GET.get('business_type')
+    verification_status = request.GET.get('verified')
     
     if category_id:
         businesses = businesses.filter(category_id=category_id)
     
     if search_query:
+        # Enhanced search including services
         businesses = businesses.filter(
             Q(name__icontains=search_query) |
             Q(description__icontains=search_query) |
-            Q(tagline__icontains=search_query)
-        )
+            Q(tagline__icontains=search_query) |
+            Q(services__name__icontains=search_query) |
+            Q(services__description__icontains=search_query) |
+            Q(category__name__icontains=search_query)
+        ).distinct()
     
     if location:
         businesses = businesses.filter(
@@ -36,6 +42,12 @@ def business_directory(request):
             Q(country__icontains=location)
         )
     
+    if business_type:
+        businesses = businesses.filter(business_type=business_type)
+        
+    if verification_status == 'verified':
+        businesses = businesses.filter(verification_status='verified')
+    
     # Sorting
     if sort_by == 'rating':
         businesses = businesses.annotate(avg_rating=Avg('reviews__rating')).order_by('-avg_rating', '-followers_count')
@@ -43,6 +55,8 @@ def business_directory(request):
         businesses = businesses.order_by('-followers_count')
     elif sort_by == 'newest':
         businesses = businesses.order_by('-created_at')
+    elif sort_by == 'name':
+        businesses = businesses.order_by('name')
     else:
         businesses = businesses.order_by('-verification_status', '-followers_count')
     
@@ -54,19 +68,25 @@ def business_directory(request):
     # Get categories for filter
     categories = BusinessCategory.objects.filter(is_active=True).order_by('name')
     
+    # Get business types for filter
+    business_types = Business.BUSINESS_TYPE_CHOICES
+    
     context = {
         'businesses': businesses_page,
         'categories': categories,
+        'business_types': business_types,
         'current_category': category_id,
         'search_query': search_query,
         'location': location,
         'sort_by': sort_by,
+        'business_type': business_type,
+        'verification_status': verification_status,
     }
     return render(request, 'business/directory.html', context)
 
 
 def business_detail(request, business_id):
-    """Business detail page"""
+    """Business detail page with services catalog"""
     business = get_object_or_404(Business, id=business_id, is_active=True)
     
     # Check if user is following this business
@@ -77,11 +97,17 @@ def business_detail(request, business_id):
             business=business
         ).exists()
     
+    # Get business services/products
+    services = business.services.filter(is_active=True).order_by('order', 'name')
+    
     # Get reviews with pagination
     reviews = business.reviews.all().select_related('reviewer').order_by('-created_at')
     paginator = Paginator(reviews, 10)
     page_number = request.GET.get('page')
     reviews_page = paginator.get_page(page_number)
+    
+    # Get recent posts from this business
+    recent_posts = business.posts.filter(is_active=True).order_by('-created_at')[:6]
     
     # Get related businesses
     related_businesses = Business.objects.filter(
@@ -89,11 +115,19 @@ def business_detail(request, business_id):
         is_active=True
     ).exclude(id=business.id)[:4]
     
+    # Business statistics
+    total_followers = business.followers.count()
+    total_posts = business.posts.filter(is_active=True).count()
+    
     context = {
         'business': business,
+        'services': services,
         'is_following': is_following,
         'reviews': reviews_page,
+        'recent_posts': recent_posts,
         'related_businesses': related_businesses,
+        'total_followers': total_followers,
+        'total_posts': total_posts,
     }
     return render(request, 'business/detail.html', context)
 

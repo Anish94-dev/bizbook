@@ -12,4 +12,8 @@ urlpatterns = [
     path('dashboard/detailed-stats/<str:stat_type>/', api_views.DetailedStatsAPIView.as_view(), name='detailed_stats'),
     path('dashboard/track-action/', api_views.TrackActionAPIView.as_view(), name='track_action'),
     path('notifications/unread/', api_views.NotificationsAPIView.as_view(), name='notifications_unread'),  # stub
+    
+    # Search API endpoints
+    path('search/', api_views.business_search_api, name='search'),
+    path('filters/', api_views.business_filters_api, name='filters'),
 ]

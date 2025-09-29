@@ -353,3 +353,93 @@ def get_top_performing_post(business):
     return Post.objects.filter(business=business).annotate(
         engagement_score=Count('likes') + Count('comments')
     ).order_by('-engagement_score').first()
+
+
+# Search API Views
+def business_search_api(request):
+    """API endpoint for business search autocomplete"""
+    from .models import BusinessCategory, Service
+    
+    query = request.GET.get('q', '').strip()
+    
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+    
+    # Search businesses
+    businesses = Business.objects.filter(
+        Q(name__icontains=query) |
+        Q(tagline__icontains=query) |
+        Q(category__name__icontains=query),
+        is_active=True
+    ).select_related('category')[:8]
+    
+    # Search services
+    services = Service.objects.filter(
+        Q(name__icontains=query) |
+        Q(description__icontains=query),
+        is_active=True,
+        business__is_active=True
+    ).select_related('business')[:5]
+    
+    # Search categories
+    categories = BusinessCategory.objects.filter(
+        name__icontains=query,
+        is_active=True
+    )[:3]
+    
+    results = []
+    
+    # Add businesses
+    for business in businesses:
+        results.append({
+            'type': 'business',
+            'name': business.name,
+            'description': business.tagline or business.category.name if business.category else '',
+            'url': f'/business/{business.id}/',
+            'verified': business.verification_status == 'verified',
+            'followers': business.followers_count
+        })
+    
+    # Add services
+    for service in services:
+        results.append({
+            'type': 'service',
+            'name': service.name,
+            'description': f'by {service.business.name}',
+            'url': f'/business/{service.business.id}/#service-{service.id}',
+            'price': str(service.price) if service.price else None,
+            'price_type': service.get_price_type_display()
+        })
+    
+    # Add categories
+    for category in categories:
+        results.append({
+            'type': 'category',
+            'name': category.name,
+            'description': 'Browse category',
+            'url': f'/business/directory/?category={category.id}',
+        })
+    
+    return JsonResponse({'results': results})
+
+
+def business_filters_api(request):
+    """API endpoint for getting filter options"""
+    from .models import BusinessCategory
+    
+    return JsonResponse({
+        'categories': [
+            {'id': cat.id, 'name': cat.name} 
+            for cat in BusinessCategory.objects.filter(is_active=True).order_by('name')
+        ],
+        'business_types': [
+            {'value': value, 'label': label} 
+            for value, label in Business.BUSINESS_TYPE_CHOICES
+        ],
+        'sort_options': [
+            {'value': 'rating', 'label': 'Highest Rated'},
+            {'value': 'followers', 'label': 'Most Followers'},
+            {'value': 'newest', 'label': 'Newest'},
+            {'value': 'name', 'label': 'Name A-Z'},
+        ]
+    })

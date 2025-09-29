@@ -122,7 +122,7 @@
                                             Follow
                                         {% endif %}
                                     </button>
-                                    <button class="px-6 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition duration-200">
+                                    <button onclick="openChatModal()" class="px-6 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition duration-200">
                                         <i data-feather="message-circle" class="h-4 w-4 mr-2"></i>
                                         Message
                                     </button>
@@ -652,6 +652,87 @@
             feather.replace();
         });
     }
+    
+    // Chat functionality
+    function openChatModal() {
+        document.getElementById('chatModal').classList.remove('hidden');
+        feather.replace();
+        
+        // Check if there's a pending message from post sharing
+        const pendingMessage = localStorage.getItem('pending_message');
+        if (pendingMessage) {
+            try {
+                const messageData = JSON.parse(pendingMessage);
+                if (messageData.type === 'post_share') {
+                    // Pre-populate message with post content
+                    const messageInput = document.getElementById('messageInput');
+                    messageInput.value = `Check out this post: "${messageData.post_content}"`;
+                    
+                    // Clear the pending message
+                    localStorage.removeItem('pending_message');
+                    
+                    // Add a shared post message to the chat
+                    addMessageToChat('You shared a post', 'sent', true);
+                    addMessageToChat(`"${messageData.post_content}"`, 'post-share', false);
+                }
+            } catch (e) {
+                console.error('Error parsing pending message:', e);
+            }
+        }
+    }
+    
+    function closeChatModal() {
+        document.getElementById('chatModal').classList.add('hidden');
+    }
+    
+    function sendMessage() {
+        const messageInput = document.getElementById('messageInput');
+        const message = messageInput.value.trim();
+        
+        if (message) {
+            // Add message to chat
+            addMessageToChat(message, 'sent', true);
+            
+            // Clear input
+            messageInput.value = '';
+            
+            // Here you would typically send the message to the server
+            // For now, we'll just simulate a response
+            setTimeout(() => {
+                addMessageToChat('Message received! This is a demo response.', 'received', false);
+            }, 1000);
+        }
+    }
+    
+    function addMessageToChat(message, type, isUserMessage) {
+        const chatMessages = document.getElementById('chatMessages');
+        const messageDiv = document.createElement('div');
+        
+        if (type === 'post-share') {
+            messageDiv.className = 'bg-gray-100 border-l-4 border-blue-500 p-3 rounded-r-lg text-sm';
+            messageDiv.innerHTML = `<div class="text-gray-600 text-xs mb-1">Shared Post</div><div class="text-gray-800">${message}</div>`;
+        } else {
+            messageDiv.className = `flex ${isUserMessage ? 'justify-end' : 'justify-start'}`;
+            messageDiv.innerHTML = `
+                <div class="max-w-xs px-3 py-2 rounded-lg text-sm ${
+                    isUserMessage 
+                        ? 'bg-blue-600 text-white rounded-br-none' 
+                        : 'bg-gray-200 text-gray-800 rounded-bl-none'
+                }">
+                    ${message}
+                </div>
+            `;
+        }
+        
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    // Check URL parameters for chat auto-open
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('chat') === 'true') {
+        openChatModal();
+    }
 </script>
 
 <!-- Cover Photo Upload Modal -->
@@ -693,6 +774,48 @@
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- Chat Modal -->
+<div id="chatModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+    <div class="flex min-h-screen items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black bg-opacity-50 transition-opacity" onclick="closeChatModal()"></div>
+        <div class="relative bg-white rounded-xl shadow-xl w-full max-w-md h-96 flex flex-col">
+            <!-- Chat Header -->
+            <div class="flex items-center justify-between p-4 border-b">
+                <div class="flex items-center space-x-3">
+                    <img src="{{ profile_user.profile_picture.url|default:'/static/images/default-avatar.png' }}" 
+                         alt="{{ profile_user.get_full_name }}" class="h-8 w-8 rounded-full object-cover">
+                    <h3 class="font-semibold text-gray-900">{{ profile_user.get_full_name }}</h3>
+                </div>
+                <button onclick="closeChatModal()" class="text-gray-400 hover:text-gray-600">
+                    <i data-feather="x" class="h-5 w-5"></i>
+                </button>
+            </div>
+            
+            <!-- Chat Messages -->
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3">
+                <!-- Messages will be loaded here -->
+                <div class="text-center text-gray-500 text-sm">
+                    Start a conversation with {{ profile_user.get_full_name }}
+                </div>
+            </div>
+            
+            <!-- Chat Input -->
+            <div class="border-t p-4">
+                <div class="flex space-x-2">
+                    <input type="text" id="messageInput" 
+                           placeholder="Type a message..." 
+                           onkeypress="if(event.key==='Enter') sendMessage()"
+                           class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    <button onclick="sendMessage()" 
+                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i data-feather="send" class="h-4 w-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

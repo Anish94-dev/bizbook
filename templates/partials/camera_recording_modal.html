@@ -1,0 +1,614 @@
+<!-- Camera Recording Modal -->
+<div id="camera-recording-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg w-full max-w-md mx-4 max-h-[95vh] overflow-hidden flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
+            <h2 class="text-lg font-bold text-gray-900 flex items-center">
+                <i data-feather="video" class="h-5 w-5 mr-2 text-blue-600"></i>
+                Record Reel
+            </h2>
+            <button type="button" class="text-gray-500 hover:text-gray-700 transition-colors" onclick="closeCameraModal()">
+                <i data-feather="x" class="h-5 w-5"></i>
+            </button>
+        </div>
+
+        <!-- Camera Recording Interface -->
+        <div id="camera-container" class="relative bg-black aspect-[9/16] flex-shrink-0">
+            <!-- Camera Preview -->
+            <video id="camera-preview" 
+                   class="w-full h-full object-cover" 
+                   autoplay muted playsinline>
+            </video>
+            
+            <!-- Recording Timer -->
+            <div id="recording-timer" 
+                 class="absolute top-4 left-4 bg-black bg-opacity-70 text-white px-3 py-1 rounded-full text-sm font-mono hidden">
+                <span class="recording-dot w-2 h-2 bg-red-500 rounded-full inline-block mr-2"></span>
+                <span id="timer-display">00:00 / 00:15</span>
+            </div>
+            
+            <!-- Recording Status -->
+            <div id="recording-status" 
+                 class="absolute top-4 right-4 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold hidden">
+                ● REC
+            </div>
+            
+            <!-- Permission Request Overlay -->
+            <div id="permission-overlay" 
+                 class="absolute inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center text-white text-center p-4">
+                <div>
+                    <div class="text-4xl mb-3">📹</div>
+                    <h3 class="text-base font-semibold mb-2">Camera Permission Required</h3>
+                    <p class="text-sm text-gray-300 mb-3">Allow camera and microphone access to record</p>
+                    <button id="request-permission" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors text-sm">
+                        Allow Access
+                    </button>
+                </div>
+            </div>
+            
+            <!-- No Camera Overlay -->
+            <div id="no-camera-overlay" 
+                 class="absolute inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center text-white text-center p-4 hidden">
+                <div>
+                    <div class="text-4xl mb-3">📱</div>
+                    <h3 class="text-base font-semibold mb-2">Camera Not Available</h3>
+                    <p class="text-sm text-gray-300 mb-3">Your device doesn't support camera recording</p>
+                    <button onclick="closeCameraModal(); openReelModal();" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors text-sm">
+                        Upload Video Instead
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recording Complete Overlay -->
+            <div id="recording-complete-overlay" 
+                 class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center text-white text-center hidden">
+                <div>
+                    <div class="text-3xl mb-3">✅</div>
+                    <h3 class="text-base font-semibold mb-2">Recording Complete!</h3>
+                    <p class="text-sm text-gray-300">Add details below to save</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Camera Controls & Form -->
+        <div class="p-4 bg-gray-50 flex-1 overflow-y-auto">
+            <!-- Camera Controls -->
+            <div class="flex items-center justify-center space-x-4 mb-4" id="camera-controls">
+                <!-- Flip Camera -->
+                <button id="flip-camera" 
+                        class="p-2 bg-gray-200 rounded-full hover:bg-gray-300 disabled:opacity-50 transition-colors"
+                        title="Flip Camera" disabled>
+                    <i data-feather="rotate-ccw" class="h-4 w-4"></i>
+                </button>
+                
+                <!-- Record Button -->
+                <button id="record-button" 
+                        class="p-4 bg-red-500 rounded-full hover:bg-red-600 disabled:opacity-50 transition-all duration-200 record-idle"
+                        title="Start Recording" disabled>
+                    <div class="w-6 h-6 bg-white rounded-full record-inner transition-all duration-200"></div>
+                </button>
+                
+                <!-- Flash Toggle -->
+                <button id="flash-toggle" 
+                        class="p-2 bg-gray-200 rounded-full hover:bg-gray-300 disabled:opacity-50 transition-colors"
+                        title="Flash" disabled>
+                    <i data-feather="zap" class="h-4 w-4"></i>
+                </button>
+            </div>
+            
+            <!-- Recording Progress -->
+            <div class="mb-4">
+                <div class="w-full bg-gray-200 rounded-full h-1.5">
+                    <div id="progress-bar" class="bg-red-500 h-1.5 rounded-full transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <!-- Form for Video Details -->
+            <form id="camera-reel-form" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                    <input type="text" 
+                           id="camera-reel-title" 
+                           name="title"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                           placeholder="Give your reel a catchy title"
+                           maxlength="100"
+                           required>
+                    <div class="text-xs text-gray-500 mt-1">
+                        <span id="camera-title-count">0</span>/100 characters
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea id="camera-reel-description" 
+                              name="description"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none text-sm"
+                              rows="3"
+                              placeholder="Describe your reel... Include #hashtags here or add them separately"
+                              maxlength="500"></textarea>
+                    <div class="text-xs text-gray-500 mt-1">
+                        <span id="camera-description-count">0</span>/500 characters
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Hashtags <span class="text-gray-400">(optional)</span>
+                    </label>
+                    <input type="text" 
+                           id="camera-reel-hashtags" 
+                           name="hashtags_text"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                           placeholder="#business #marketing #tips"
+                           maxlength="500">
+                    <div class="text-xs text-gray-500 mt-1">
+                        Separate with commas or spaces. Max 10 hashtags.
+                    </div>
+                </div>
+                
+                <div class="flex space-x-3 pt-2">
+                    <button type="button" 
+                            id="retake-button" 
+                            class="flex-1 py-2 px-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm">
+                        🔄 Retake
+                    </button>
+                    
+                    <button type="submit" 
+                            id="camera-save-button" 
+                            class="flex-1 py-2 px-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 transition-colors text-sm">
+                        <span id="camera-save-button-text">📤 Save Reel</span>
+                        <span id="camera-save-button-loading" class="hidden">⏳ Saving...</span>
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Instructions -->
+            <div id="camera-instructions" class="text-center text-sm text-gray-600">
+                <p class="font-medium">Tap the red button to start recording</p>
+                <p class="text-xs mt-1 text-gray-500">Maximum 15 seconds</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Camera Recording Modal Styles */
+#camera-recording-modal .record-idle .record-inner {
+    transition: all 0.2s ease;
+}
+
+#camera-recording-modal .record-recording {
+    animation: pulse-record 1s infinite;
+}
+
+#camera-recording-modal .record-recording .record-inner {
+    border-radius: 4px;
+    width: 20px;
+    height: 20px;
+}
+
+@keyframes pulse-record {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+#camera-recording-modal .recording-dot {
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0.3; }
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+    #camera-recording-modal .max-w-md {
+        max-width: calc(100% - 1rem);
+    }
+    
+    #camera-recording-modal #camera-container {
+        height: 50vh;
+        max-height: 50vh;
+    }
+}
+</style>
+
+<script>
+// Camera Recording Modal JavaScript
+let cameraRecorder = null;
+
+function openCameraModal() {
+    console.log('Opening camera modal');
+    
+    // Show modal
+    document.getElementById('camera-recording-modal').classList.remove('hidden');
+    
+    // Initialize camera recorder if not already done
+    if (!cameraRecorder) {
+        cameraRecorder = new CameraModalRecorder();
+    } else {
+        // Reset if already exists
+        cameraRecorder.reset();
+    }
+    
+    // Close main modal if open
+    if (typeof closeReelModal === 'function') {
+        closeReelModal();
+    }
+}
+
+function closeCameraModal() {
+    console.log('Closing camera modal');
+    
+    // Hide modal
+    document.getElementById('camera-recording-modal').classList.add('hidden');
+    
+    // Stop camera if recording
+    if (cameraRecorder) {
+        cameraRecorder.cleanup();
+    }
+}
+
+// Camera Modal Recorder Class
+class CameraModalRecorder {
+    constructor() {
+        this.mediaRecorder = null;
+        this.recordedChunks = [];
+        this.stream = null;
+        this.startTime = null;
+        this.maxDuration = 15;
+        this.timer = null;
+        this.currentFacingMode = 'user';
+        this.isRecording = false;
+        this.recordedBlob = null;
+        
+        this.initializeElements();
+        this.setupEventListeners();
+        this.requestCameraAccess();
+    }
+    
+    initializeElements() {
+        this.cameraPreview = document.getElementById('camera-preview');
+        this.recordButton = document.getElementById('record-button');
+        this.flipButton = document.getElementById('flip-camera');
+        this.flashButton = document.getElementById('flash-toggle');
+        this.timerDisplay = document.getElementById('timer-display');
+        this.recordingTimer = document.getElementById('recording-timer');
+        this.recordingStatus = document.getElementById('recording-status');
+        this.progressBar = document.getElementById('progress-bar');
+        this.permissionOverlay = document.getElementById('permission-overlay');
+        this.noCameraOverlay = document.getElementById('no-camera-overlay');
+        this.recordingCompleteOverlay = document.getElementById('recording-complete-overlay');
+        this.instructions = document.getElementById('camera-instructions');
+        this.reelForm = document.getElementById('camera-reel-form');
+        this.retakeButton = document.getElementById('retake-button');
+        this.saveButton = document.getElementById('camera-save-button');
+        this.saveButtonText = document.getElementById('camera-save-button-text');
+        this.saveButtonLoading = document.getElementById('camera-save-button-loading');
+        this.titleInput = document.getElementById('camera-reel-title');
+        this.descriptionInput = document.getElementById('camera-reel-description');
+        this.hashtagsInput = document.getElementById('camera-reel-hashtags');
+        this.titleCount = document.getElementById('camera-title-count');
+        this.descriptionCount = document.getElementById('camera-description-count');
+        this.cameraControls = document.getElementById('camera-controls');
+    }
+    
+    setupEventListeners() {
+        this.recordButton.addEventListener('click', () => this.toggleRecording());
+        this.flipButton.addEventListener('click', () => this.flipCamera());
+        this.retakeButton.addEventListener('click', () => this.retake());
+        this.reelForm.addEventListener('submit', (e) => this.saveReel(e));
+        
+        document.getElementById('request-permission').addEventListener('click', () => {
+            this.requestCameraAccess();
+        });
+        
+        // Character counters
+        this.titleInput.addEventListener('input', () => {
+            this.titleCount.textContent = this.titleInput.value.length;
+        });
+        
+        this.descriptionInput.addEventListener('input', () => {
+            this.descriptionCount.textContent = this.descriptionInput.value.length;
+        });
+    }
+    
+    async requestCameraAccess() {
+        try {
+            this.permissionOverlay.classList.add('hidden');
+            
+            const constraints = {
+                video: {
+                    facingMode: this.currentFacingMode,
+                    width: { ideal: 1080 },
+                    height: { ideal: 1920 }
+                },
+                audio: true
+            };
+            
+            this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+            this.cameraPreview.srcObject = this.stream;
+            
+            // Enable controls
+            this.recordButton.disabled = false;
+            this.flipButton.disabled = false;
+            this.flashButton.disabled = false;
+            
+        } catch (error) {
+            console.error('Camera access error:', error);
+            
+            if (error.name === 'NotAllowedError') {
+                this.showPermissionOverlay();
+            } else {
+                this.showNoCameraOverlay();
+            }
+        }
+    }
+    
+    showPermissionOverlay() {
+        this.permissionOverlay.classList.remove('hidden');
+        this.noCameraOverlay.classList.add('hidden');
+    }
+    
+    showNoCameraOverlay() {
+        this.noCameraOverlay.classList.remove('hidden');
+        this.permissionOverlay.classList.add('hidden');
+    }
+    
+    async flipCamera() {
+        if (!this.stream || this.isRecording) return;
+        
+        this.currentFacingMode = this.currentFacingMode === 'user' ? 'environment' : 'user';
+        
+        // Stop current stream
+        this.stream.getTracks().forEach(track => track.stop());
+        
+        // Request new stream
+        await this.requestCameraAccess();
+    }
+    
+    toggleRecording() {
+        if (this.isRecording) {
+            this.stopRecording();
+        } else {
+            this.startRecording();
+        }
+    }
+    
+    startRecording() {
+        try {
+            this.recordedChunks = [];
+            this.isRecording = true;
+            this.startTime = Date.now();
+            
+            const options = {
+                mimeType: 'video/webm;codecs=vp9',
+                videoBitsPerSecond: 2500000,
+                audioBitsPerSecond: 128000
+            };
+            
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options.mimeType = 'video/webm';
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options.mimeType = 'video/mp4';
+                }
+            }
+            
+            this.mediaRecorder = new MediaRecorder(this.stream, options);
+            
+            this.mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    this.recordedChunks.push(event.data);
+                }
+            };
+            
+            this.mediaRecorder.onstop = () => {
+                this.recordedBlob = new Blob(this.recordedChunks, {
+                    type: this.mediaRecorder.mimeType
+                });
+                this.onRecordingComplete();
+            };
+            
+            this.mediaRecorder.start();
+            
+            // Update UI
+            this.recordButton.classList.remove('record-idle');
+            this.recordButton.classList.add('record-recording');
+            this.recordingTimer.classList.remove('hidden');
+            this.recordingStatus.classList.remove('hidden');
+            this.instructions.classList.add('hidden');
+            this.flipButton.disabled = true;
+            this.flashButton.disabled = true;
+            
+            this.startTimer();
+            
+            // Auto-stop after max duration
+            setTimeout(() => {
+                if (this.isRecording) {
+                    this.stopRecording();
+                }
+            }, this.maxDuration * 1000);
+            
+        } catch (error) {
+            console.error('Failed to start recording:', error);
+            this.isRecording = false;
+            alert('Failed to start recording. Please try again.');
+        }
+    }
+    
+    stopRecording() {
+        if (!this.isRecording || !this.mediaRecorder) return;
+        
+        this.isRecording = false;
+        this.mediaRecorder.stop();
+        
+        if (this.timer) {
+            clearInterval(this.timer);
+            this.timer = null;
+        }
+        
+        // Update UI
+        this.recordButton.classList.remove('record-recording');
+        this.recordButton.classList.add('record-idle');
+        this.recordButton.disabled = true;
+        this.recordingTimer.classList.add('hidden');
+        this.recordingStatus.classList.add('hidden');
+        this.flipButton.disabled = false;
+        this.flashButton.disabled = false;
+    }
+    
+    startTimer() {
+        let elapsed = 0;
+        
+        this.timer = setInterval(() => {
+            elapsed = (Date.now() - this.startTime) / 1000;
+            
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = Math.floor(elapsed % 60);
+            const maxMinutes = Math.floor(this.maxDuration / 60);
+            const maxSeconds = this.maxDuration % 60;
+            
+            this.timerDisplay.textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} / ${maxMinutes.toString().padStart(2, '0')}:${maxSeconds.toString().padStart(2, '0')}`;
+            
+            const progress = (elapsed / this.maxDuration) * 100;
+            this.progressBar.style.width = `${Math.min(progress, 100)}%`;
+            
+        }, 100);
+    }
+    
+    onRecordingComplete() {
+        this.recordingCompleteOverlay.classList.remove('hidden');
+        
+        setTimeout(() => {
+            this.recordingCompleteOverlay.classList.add('hidden');
+            this.showForm();
+        }, 1500);
+    }
+    
+    showForm() {
+        this.instructions.classList.add('hidden');
+        this.cameraControls.classList.add('hidden');
+        this.reelForm.classList.remove('hidden');
+        this.titleInput.focus();
+    }
+    
+    retake() {
+        this.recordedBlob = null;
+        this.recordedChunks = [];
+        this.progressBar.style.width = '0%';
+        
+        this.cameraControls.classList.remove('hidden');
+        this.reelForm.classList.add('hidden');
+        this.instructions.classList.remove('hidden');
+        this.recordButton.disabled = false;
+    }
+    
+    async saveReel(event) {
+        event.preventDefault();
+        
+        if (!this.recordedBlob) {
+            alert('No video recorded. Please record a video first.');
+            return;
+        }
+        
+        const title = this.titleInput.value.trim();
+        const description = this.descriptionInput.value.trim();
+        const hashtags = this.hashtagsInput.value.trim();
+        
+        if (!title) {
+            alert('Please enter a title for your reel.');
+            this.titleInput.focus();
+            return;
+        }
+        
+        this.saveButton.disabled = true;
+        this.saveButtonText.classList.add('hidden');
+        this.saveButtonLoading.classList.remove('hidden');
+        
+        try {
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('description', description);
+            formData.append('hashtags_text', hashtags);
+            formData.append('video_blob', this.recordedBlob, `reel_${Date.now()}.webm`);
+            
+            // Get CSRF token from main modal if it exists
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+                            document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (csrfToken) {
+                formData.append('csrfmiddlewaretoken', csrfToken);
+            }
+            
+            const response = await fetch('/content/save-camera-reel/', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                closeCameraModal();
+                window.location.href = data.redirect_url;
+            } else {
+                throw new Error(data.message || 'Failed to save reel');
+            }
+            
+        } catch (error) {
+            console.error('Error saving reel:', error);
+            alert(`Error saving reel: ${error.message}`);
+            
+            this.saveButton.disabled = false;
+            this.saveButtonText.classList.remove('hidden');
+            this.saveButtonLoading.classList.add('hidden');
+        }
+    }
+    
+    cleanup() {
+        if (this.stream) {
+            this.stream.getTracks().forEach(track => track.stop());
+        }
+        
+        if (this.timer) {
+            clearInterval(this.timer);
+        }
+        
+        if (this.mediaRecorder && this.isRecording) {
+            this.mediaRecorder.stop();
+        }
+    }
+    
+    reset() {
+        this.cleanup();
+        this.recordedBlob = null;
+        this.recordedChunks = [];
+        this.isRecording = false;
+        this.progressBar.style.width = '0%';
+        
+        // Reset UI
+        this.cameraControls.classList.remove('hidden');
+        this.reelForm.classList.add('hidden');
+        this.instructions.classList.remove('hidden');
+        this.recordingCompleteOverlay.classList.add('hidden');
+        
+        // Clear form
+        this.titleInput.value = '';
+        this.descriptionInput.value = '';
+        this.hashtagsInput.value = '';
+        this.titleCount.textContent = '0';
+        this.descriptionCount.textContent = '0';
+        
+        this.requestCameraAccess();
+    }
+}
+
+// Initialize when DOM loads
+document.addEventListener('DOMContentLoaded', () => {
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+        console.warn('Camera recording not supported in this browser');
+    }
+});
+</script>

@@ -209,10 +209,25 @@ class Reel(models.Model):
         validators=[FileExtensionValidator(allowed_extensions=['mp4', 'mov', 'avi', 'webm'])]
     )
     thumbnail = models.ImageField(upload_to='reel_thumbnails/', blank=True, null=True)
-    duration = models.FloatField(help_text="Duration in seconds")
+    duration = models.FloatField(help_text="Duration in seconds (max 15s)")
     width = models.PositiveIntegerField(default=1080)
     height = models.PositiveIntegerField(default=1920)
     file_size = models.PositiveIntegerField(blank=True, null=True)
+    
+    # Video processing metadata
+    original_duration = models.FloatField(blank=True, null=True, help_text="Original video duration before cropping")
+    crop_start_time = models.FloatField(blank=True, null=True, help_text="Crop start time in seconds")
+    crop_end_time = models.FloatField(blank=True, null=True, help_text="Crop end time in seconds")
+    processing_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('pending', 'Pending'),
+            ('processing', 'Processing'),
+            ('completed', 'Completed'),
+            ('failed', 'Failed'),
+        ],
+        default='pending'
+    )
     
     # Audio
     original_audio = models.BooleanField(default=True)
@@ -260,6 +275,26 @@ class Reel(models.Model):
         return f"{self.author.username} - Reel ({self.duration}s)"
     
     @property
+    def orientation(self):
+        """Determine video orientation based on width and height"""
+        if not self.width or not self.height:
+            return 'portrait'  # Default to portrait for unknown dimensions
+        
+        aspect_ratio = self.width / self.height
+        
+        if aspect_ratio > 1.2:  # Landscape (wider than tall)
+            return 'landscape'
+        elif aspect_ratio < 0.8:  # Portrait (taller than wide)  
+            return 'portrait'
+        else:  # Square-ish
+            return 'square'
+    
+    @property
+    def orientation_class(self):
+        """Get CSS class for video orientation"""
+        return f'reel-container {self.orientation}'
+
+    @property
     def engagement_rate(self):
         total_engagement = self.likes_count + self.comments_count + self.shares_count
         if self.views_count > 0:
@@ -267,11 +302,45 @@ class Reel(models.Model):
         return 0
     
     def save(self, *args, **kwargs):
+        # Validate duration limit
+        if self.duration and self.duration > 15:
+            from django.core.exceptions import ValidationError
+            raise ValidationError("Reel duration cannot exceed 15 seconds")
+        
         super().save(*args, **kwargs)
         
         if self.video_file and os.path.exists(self.video_file.path):
             self.file_size = os.path.getsize(self.video_file.path)
             super().save(update_fields=['file_size'])
+
+    def clean(self):
+        """Model validation"""
+        super().clean()
+        if self.duration and self.duration > 15:
+            from django.core.exceptions import ValidationError
+            raise ValidationError({'duration': 'Reel duration cannot exceed 15 seconds'})
+        
+        if self.crop_start_time is not None and self.crop_end_time is not None:
+            if self.crop_end_time <= self.crop_start_time:
+                from django.core.exceptions import ValidationError
+                raise ValidationError({'crop_end_time': 'End time must be after start time'})
+            
+            crop_duration = self.crop_end_time - self.crop_start_time
+            if crop_duration > 14:
+                from django.core.exceptions import ValidationError
+                raise ValidationError({'crop_end_time': 'Crop duration cannot exceed 14 seconds'})
+
+    @property
+    def is_cropped(self):
+        """Check if this reel was cropped from a longer video"""
+        return self.crop_start_time is not None and self.crop_end_time is not None
+
+    @property
+    def crop_duration(self):
+        """Get the duration of the crop"""
+        if self.is_cropped:
+            return self.crop_end_time - self.crop_start_time
+        return self.duration
 
 
 class Comment(models.Model):

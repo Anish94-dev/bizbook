@@ -1,0 +1,415 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Reel - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .video-preview {
+        max-height: 400px;
+        border-radius: 8px;
+    }
+    
+    .upload-area {
+        border: 2px dashed #d1d5db;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .upload-area.drag-over {
+        border-color: #6366f1;
+        background-color: #f8faff;
+    }
+    
+    .progress-bar {
+        height: 4px;
+        background: linear-gradient(90deg, #6366f1, #8b5cf6);
+        border-radius: 2px;
+        transition: width 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8 px-4">
+    <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <!-- Header -->
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                <i data-feather="video" class="h-6 w-6 mr-2 text-indigo-600"></i>
+                Create New Reel
+            </h1>
+            <p class="text-gray-600 mt-1">Upload a video up to 15 seconds or crop longer videos</p>
+        </div>
+
+        <div class="p-6">
+            <form method="post" enctype="multipart/form-data" id="reel-upload-form" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Video Upload Area -->
+                <div class="space-y-4">
+                    <label class="block text-sm font-medium text-gray-700">
+                        Video File <span class="text-red-500">*</span>
+                    </label>
+                    
+                    <div class="upload-area p-6 text-center" id="upload-area">
+                        <div id="upload-placeholder">
+                            <i data-feather="upload" class="h-12 w-12 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-lg font-medium text-gray-900 mb-2">Drop your video here</p>
+                            <p class="text-sm text-gray-500 mb-4">or click to browse files</p>
+                            <p class="text-xs text-gray-400">
+                                Supported formats: MP4, MOV, AVI, WebM<br>
+                                Maximum file size: 100MB
+                            </p>
+                        </div>
+                        
+                        <!-- Video Preview -->
+                        <div id="video-preview" class="hidden">
+                            <video controls class="video-preview mx-auto mb-4" id="preview-video">
+                                Your browser does not support the video tag.
+                            </video>
+                            <div class="bg-gray-50 rounded-md p-3 mb-4">
+                                <div class="flex justify-between items-center text-sm">
+                                    <span class="text-gray-600">Duration:</span>
+                                    <span id="video-duration" class="font-medium">--</span>
+                                </div>
+                                <div class="flex justify-between items-center text-sm mt-1">
+                                    <span class="text-gray-600">Size:</span>
+                                    <span id="video-size" class="font-medium">--</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Cropping Alert -->
+                            <div id="crop-alert" class="hidden bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
+                                <div class="flex">
+                                    <i data-feather="scissors" class="h-5 w-5 text-yellow-600 mr-2"></i>
+                                    <div>
+                                        <p class="text-sm font-medium text-yellow-800">Video too long!</p>
+                                        <p class="text-sm text-yellow-700">
+                                            Your video is <span id="actual-duration">--</span>. Please crop it to 14 seconds or less.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="button" class="text-sm text-indigo-600 hover:text-indigo-800" id="change-video">
+                                Change Video
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {{ form.video_file }}
+                    {% if form.video_file.errors %}
+                        <div class="text-red-600 text-sm">
+                            {{ form.video_file.errors }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Upload Progress -->
+                <div id="upload-progress" class="hidden">
+                    <div class="bg-gray-200 rounded-full overflow-hidden">
+                        <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2 text-center">Processing video...</p>
+                </div>
+
+                <!-- Reel Details -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Title -->
+                    <div class="md:col-span-2">
+                        <label for="{{ form.title.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                            Title <span class="text-red-500">*</span>
+                        </label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-red-600 text-sm mt-1">
+                                {{ form.title.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Description -->
+                    <div class="md:col-span-2">
+                        <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                            Description
+                        </label>
+                        {{ form.description }}
+                        <p class="text-xs text-gray-500 mt-1">Use hashtags (#business #marketing) to make your reel discoverable</p>
+                        {% if form.description.errors %}
+                            <div class="text-red-600 text-sm mt-1">
+                                {{ form.description.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Hashtags -->
+                    <div>
+                        <label for="{{ form.hashtags_text.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                            Hashtags
+                        </label>
+                        {{ form.hashtags_text }}
+                        <p class="text-xs text-gray-500 mt-1">Maximum 10 hashtags</p>
+                        {% if form.hashtags_text.errors %}
+                            <div class="text-red-600 text-sm mt-1">
+                                {{ form.hashtags_text.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Location -->
+                    <div>
+                        <label for="{{ form.location.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-2">
+                            Location
+                        </label>
+                        {{ form.location }}
+                        {% if form.location.errors %}
+                            <div class="text-red-600 text-sm mt-1">
+                                {{ form.location.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Hidden fields for cropping -->
+                {{ form.crop_start_time }}
+                {{ form.crop_end_time }}
+
+                <!-- Business Selection (if user owns businesses) -->
+                {% if user_business %}
+                <div class="bg-blue-50 border border-blue-200 rounded-md p-4">
+                    <div class="flex items-center">
+                        <i data-feather="briefcase" class="h-5 w-5 text-blue-600 mr-2"></i>
+                        <div>
+                            <p class="text-sm font-medium text-blue-800">Posting as Business</p>
+                            <p class="text-sm text-blue-700">{{ user_business.name }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Submit Buttons -->
+                <div class="flex justify-between items-center pt-6 border-t border-gray-100">
+                    <a href="{% url 'accounts:feed' %}" class="text-gray-500 hover:text-gray-700">
+                        Cancel
+                    </a>
+                    
+                    <div class="space-x-3">
+                        <button type="button" id="crop-button" class="hidden px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700 transition-colors">
+                            <i data-feather="scissors" class="h-4 w-4 inline mr-1"></i>
+                            Crop Video
+                        </button>
+                        
+                        <button type="submit" id="publish-button" class="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-feather="upload" class="h-4 w-4 inline mr-1"></i>
+                            Publish Reel
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+class ReelUploader {
+    constructor() {
+        this.init();
+    }
+
+    init() {
+        this.uploadArea = document.getElementById('upload-area');
+        this.fileInput = document.getElementById('reel-video-input');
+        this.videoPreview = document.getElementById('video-preview');
+        this.previewVideo = document.getElementById('preview-video');
+        this.uploadPlaceholder = document.getElementById('upload-placeholder');
+        this.cropAlert = document.getElementById('crop-alert');
+        this.cropButton = document.getElementById('crop-button');
+        this.publishButton = document.getElementById('publish-button');
+        
+        this.bindEvents();
+    }
+
+    bindEvents() {
+        // Drag and drop
+        this.uploadArea.addEventListener('click', () => this.fileInput.click());
+        this.uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+        this.uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+        this.uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+        
+        // File input change
+        this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+        
+        // Change video button
+        document.getElementById('change-video').addEventListener('click', this.resetUpload.bind(this));
+        
+        // Crop button
+        this.cropButton.addEventListener('click', this.handleCrop.bind(this));
+        
+        // Form submission
+        document.getElementById('reel-upload-form').addEventListener('submit', this.handleSubmit.bind(this));
+    }
+
+    handleDragOver(e) {
+        e.preventDefault();
+        this.uploadArea.classList.add('drag-over');
+    }
+
+    handleDragLeave(e) {
+        e.preventDefault();
+        this.uploadArea.classList.remove('drag-over');
+    }
+
+    handleDrop(e) {
+        e.preventDefault();
+        this.uploadArea.classList.remove('drag-over');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            this.fileInput.files = files;
+            this.handleFileSelect();
+        }
+    }
+
+    handleFileSelect() {
+        const file = this.fileInput.files[0];
+        if (!file) return;
+
+        // Validate file type
+        const validTypes = ['video/mp4', 'video/mov', 'video/avi', 'video/webm'];
+        if (!validTypes.includes(file.type)) {
+            alert('Please select a valid video file (MP4, MOV, AVI, WebM)');
+            return;
+        }
+
+        // Validate file size (100MB)
+        if (file.size > 100 * 1024 * 1024) {
+            alert('File size too large. Maximum size is 100MB.');
+            return;
+        }
+
+        this.previewVideo(file);
+    }
+
+    previewVideo(file) {
+        const url = URL.createObjectURL(file);
+        this.previewVideo.src = url;
+        
+        this.previewVideo.addEventListener('loadedmetadata', () => {
+            const duration = this.previewVideo.duration;
+            const fileSize = this.formatFileSize(file.size);
+            
+            // Update UI
+            document.getElementById('video-duration').textContent = this.formatDuration(duration);
+            document.getElementById('video-size').textContent = fileSize;
+            
+            // Check if cropping is needed
+            if (duration > 15) {
+                this.showCropAlert(duration);
+            } else {
+                this.hideCropAlert();
+            }
+            
+            // Show preview
+            this.uploadPlaceholder.classList.add('hidden');
+            this.videoPreview.classList.remove('hidden');
+        });
+    }
+
+    showCropAlert(duration) {
+        document.getElementById('actual-duration').textContent = this.formatDuration(duration);
+        this.cropAlert.classList.remove('hidden');
+        this.cropButton.classList.remove('hidden');
+        this.publishButton.disabled = true;
+    }
+
+    hideCropAlert() {
+        this.cropAlert.classList.add('hidden');
+        this.cropButton.classList.add('hidden');
+        this.publishButton.disabled = false;
+    }
+
+    handleCrop() {
+        // Redirect to crop interface
+        // We'll need to store video temporarily
+        const form = new FormData();
+        form.append('video', this.fileInput.files[0]);
+        
+        fetch('/content/video-info/', {
+            method: 'POST',
+            body: form,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.needs_cropping) {
+                // Store data and redirect
+                sessionStorage.setItem('videoToCrop', JSON.stringify({
+                    duration: data.duration,
+                    filename: this.fileInput.files[0].name
+                }));
+                window.location.href = '/content/crop-reel/';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error processing video. Please try again.');
+        });
+    }
+
+    resetUpload() {
+        this.fileInput.value = '';
+        this.videoPreview.classList.add('hidden');
+        this.uploadPlaceholder.classList.remove('hidden');
+        this.hideCropAlert();
+        URL.revokeObjectURL(this.previewVideo.src);
+    }
+
+    handleSubmit(e) {
+        if (!this.fileInput.files[0]) {
+            e.preventDefault();
+            alert('Please select a video file');
+            return;
+        }
+
+        // Show upload progress
+        document.getElementById('upload-progress').classList.remove('hidden');
+        this.publishButton.disabled = true;
+        this.publishButton.innerHTML = '<i data-feather="loader" class="h-4 w-4 inline mr-1 animate-spin"></i>Publishing...';
+        
+        // Simulate progress (you can implement real progress tracking)
+        let progress = 0;
+        const progressBar = document.getElementById('progress-bar');
+        const interval = setInterval(() => {
+            progress += 10;
+            progressBar.style.width = progress + '%';
+            if (progress >= 90) {
+                clearInterval(interval);
+            }
+        }, 200);
+    }
+
+    formatDuration(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    new ReelUploader();
+    feather.replace(); // Initialize feather icons
+});
+</script>
+{% endblock %}

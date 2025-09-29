@@ -1,0 +1,612 @@
+{% extends 'base.html' %}
+{% load static %}
+{% csrf_token %}
+
+{% block title %}Messages - BIZBOOK{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        height: calc(100vh - 80px);
+        background: #f8fafc;
+    }
+    
+    .chat-sidebar {
+        width: 320px;
+        background: white;
+        border-right: 1px solid #e2e8f0;
+        overflow-y: auto;
+    }
+    
+    .chat-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: white;
+    }
+    
+    .chat-header {
+        height: 70px;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+    }
+    
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        background: #f8fafc;
+    }
+    
+    .chat-input-area {
+        background: white;
+        border-top: 1px solid #e2e8f0;
+        padding: 20px;
+    }
+    
+    .message-bubble {
+        max-width: 70%;
+        margin-bottom: 12px;
+        word-wrap: break-word;
+    }
+    
+    .message-bubble.sent {
+        margin-left: auto;
+        background: #3b82f6;
+        color: white;
+        border-radius: 18px 18px 4px 18px;
+    }
+    
+    .message-bubble.received {
+        background: white;
+        color: #1f2937;
+        border-radius: 18px 18px 18px 4px;
+        border: 1px solid #e5e7eb;
+    }
+    
+    .conversation-item {
+        padding: 12px 16px;
+        cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s;
+    }
+    
+    .conversation-item:hover {
+        background: #f8fafc;
+    }
+    
+    .conversation-item.active {
+        background: #eff6ff;
+        border-right: 3px solid #3b82f6;
+    }
+    
+    .user-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 18px;
+    }
+    
+    .online-indicator {
+        width: 12px;
+        height: 12px;
+        background: #10b981;
+        border-radius: 50%;
+        border: 2px solid white;
+        position: absolute;
+        bottom: 0;
+        right: 0;
+    }
+    
+    .typing-indicator {
+        display: flex;
+        align-items: center;
+        padding: 8px 16px;
+        background: #f3f4f6;
+        border-radius: 16px;
+        margin: 8px 0;
+        max-width: 100px;
+    }
+    
+    .typing-dot {
+        width: 6px;
+        height: 6px;
+        background: #9ca3af;
+        border-radius: 50%;
+        margin: 0 2px;
+        animation: typing 1.4s infinite;
+    }
+    
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    
+    @keyframes typing {
+        0%, 60%, 100% { transform: translateY(0); }
+        30% { transform: translateY(-10px); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex chat-container">
+    <!-- Sidebar -->
+    <div class="chat-sidebar">
+        <div class="p-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">Messages</h2>
+            <button onclick="showNewChatModal()" class="mt-2 w-full bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                <i data-feather="plus" class="h-4 w-4 inline mr-2"></i>
+                New Chat
+            </button>
+        </div>
+        
+        <div id="conversationsList" class="overflow-y-auto">
+            <div class="text-center text-gray-500 py-8">
+                <i data-feather="message-circle" class="h-12 w-12 mx-auto mb-3 text-gray-400"></i>
+                <p>No conversations yet</p>
+                <p class="text-sm mt-1">Start a new conversation!</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Chat Area -->
+    <div class="chat-main" id="chatMain">
+        <div id="emptyChatState" class="flex-1 flex items-center justify-center">
+            <div class="text-center text-gray-500">
+                <i data-feather="message-square" class="h-16 w-16 mx-auto mb-4 text-gray-400"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">Welcome to Messages</h3>
+                <p>Select a conversation to start chatting</p>
+            </div>
+        </div>
+        
+        <!-- Chat Interface (hidden initially) -->
+        <div id="chatInterface" class="hidden h-full flex flex-col">
+            <!-- Chat Header -->
+            <div class="chat-header">
+                <div class="flex items-center">
+                    <div class="user-avatar relative mr-3" id="chatUserAvatar">
+                        <span id="chatUserInitials">?</span>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900" id="chatUserName">Loading...</h3>
+                        <p class="text-sm text-gray-500" id="chatUserStatus">Click to start conversation</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Messages Area -->
+            <div class="chat-messages" id="chatMessages">
+                <!-- Messages will be loaded here -->
+            </div>
+            
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="hidden px-5">
+                <div class="typing-indicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+            
+            <!-- Message Input -->
+            <div class="chat-input-area">
+                <div class="flex items-center space-x-3">
+                    <button class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <i data-feather="paperclip" class="h-5 w-5"></i>
+                    </button>
+                    <div class="flex-1 relative">
+                        <input 
+                            type="text" 
+                            id="messageInput"
+                            placeholder="Type a message..."
+                            class="w-full px-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            maxlength="1000"
+                        >
+                    </div>
+                    <button 
+                        onclick="sendMessage()" 
+                        id="sendButton"
+                        class="bg-blue-500 hover:bg-blue-600 text-white p-3 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="send" class="h-5 w-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Chat Modal -->
+<div id="newChatModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-96 max-w-md">
+        <h3 class="text-lg font-semibold mb-4">Start New Conversation</h3>
+        <input 
+            type="text" 
+            id="userSearchInput"
+            placeholder="Search users..."
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4"
+        >
+        <div id="userSearchResults" class="max-h-48 overflow-y-auto"></div>
+        <div class="flex justify-end space-x-3 mt-4">
+            <button onclick="closeNewChatModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+class SimpleChatApp {
+    constructor() {
+        this.websocket = null;
+        this.currentConversation = null;
+        this.currentUser = '{{ user.username }}';
+        this.typingTimeout = null;
+        this.isTyping = false;
+        
+        this.init();
+    }
+    
+    init() {
+        this.setupWebSocket();
+        this.setupEventListeners();
+        this.loadConversations();
+        this.checkUrlParams();
+        
+        // Initialize feather icons
+        feather.replace();
+    }
+    
+    checkUrlParams() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const recipient = urlParams.get('recipient');
+        const newChat = urlParams.get('new');
+        
+        if (recipient) {
+            this.startConversationWithUser(recipient);
+        } else if (newChat) {
+            this.showNewChatModal();
+        }
+    }
+    
+    setupWebSocket() {
+        const wsScheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsScheme}//${window.location.host}/ws/chat/`;
+        
+        this.websocket = new WebSocket(wsUrl);
+        
+        this.websocket.onopen = () => {
+            console.log('WebSocket connected');
+        };
+        
+        this.websocket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            this.handleWebSocketMessage(data);
+        };
+        
+        this.websocket.onclose = () => {
+            console.log('WebSocket disconnected');
+            setTimeout(() => this.setupWebSocket(), 3000);
+        };
+        
+        this.websocket.onerror = (error) => {
+            console.error('WebSocket error:', error);
+        };
+    }
+    
+    setupEventListeners() {
+        const messageInput = document.getElementById('messageInput');
+        
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                this.sendMessage();
+            }
+        });
+        
+        messageInput.addEventListener('input', () => {
+            this.handleTyping();
+        });
+    }
+    
+    handleWebSocketMessage(data) {
+        switch (data.type) {
+            case 'new_message':
+                this.handleNewMessage(data.message);
+                break;
+            case 'typing_status':
+                this.handleTypingStatus(data);
+                break;
+            case 'error':
+                console.error('Chat error:', data.error);
+                break;
+        }
+    }
+    
+    handleNewMessage(message) {
+        if (this.currentConversation && message.conversation_id === this.currentConversation.id) {
+            this.addMessageToChat(message);
+        }
+        this.loadConversations(); // Refresh conversation list
+    }
+    
+    handleTypingStatus(data) {
+        if (this.currentConversation && data.conversation_id === this.currentConversation.id) {
+            const typingIndicator = document.getElementById('typingIndicator');
+            if (data.is_typing && data.user.username !== this.currentUser) {
+                typingIndicator.classList.remove('hidden');
+            } else {
+                typingIndicator.classList.add('hidden');
+            }
+        }
+    }
+    
+    async loadConversations() {
+        try {
+            const response = await fetch('/interactions/api/conversations/');
+            const conversations = await response.json();
+            
+            const conversationsList = document.getElementById('conversationsList');
+            
+            if (conversations.length === 0) {
+                conversationsList.innerHTML = `
+                    <div class="text-center text-gray-500 py-8">
+                        <i data-feather="message-circle" class="h-12 w-12 mx-auto mb-3 text-gray-400"></i>
+                        <p>No conversations yet</p>
+                        <p class="text-sm mt-1">Start a new conversation!</p>
+                    </div>
+                `;
+                feather.replace();
+                return;
+            }
+            
+            let html = '';
+            conversations.forEach(conversation => {
+                const participant = conversation.participants.find(p => p.user.username !== this.currentUser);
+                const user = participant ? participant.user : null;
+                
+                if (user) {
+                    const isActive = this.currentConversation && this.currentConversation.id === conversation.id;
+                    html += `
+                        <div class="conversation-item ${isActive ? 'active' : ''}" onclick="chatApp.selectConversation('${conversation.id}')">
+                            <div class="flex items-center">
+                                <div class="user-avatar relative mr-3">
+                                    <span>${user.full_name.charAt(0).toUpperCase()}</span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-medium text-gray-900 truncate">${user.full_name}</p>
+                                    <p class="text-sm text-gray-500 truncate">@${user.username}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            conversationsList.innerHTML = html;
+            
+        } catch (error) {
+            console.error('Error loading conversations:', error);
+        }
+    }
+    
+    async selectConversation(conversationId) {
+        try {
+            const response = await fetch(`/interactions/api/conversations/${conversationId}/`);
+            this.currentConversation = await response.json();
+            
+            // Update UI
+            this.showChatInterface();
+            this.updateChatHeader();
+            this.loadMessages();
+            this.loadConversations(); // Refresh to update active state
+            
+            // Join conversation WebSocket group
+            this.sendWebSocketMessage({
+                type: 'join_conversation',
+                conversation_id: conversationId
+            });
+            
+        } catch (error) {
+            console.error('Error selecting conversation:', error);
+        }
+    }
+    
+    showChatInterface() {
+        document.getElementById('emptyChatState').classList.add('hidden');
+        document.getElementById('chatInterface').classList.remove('hidden');
+    }
+    
+    updateChatHeader() {
+        if (!this.currentConversation) return;
+        
+        const participant = this.currentConversation.participants.find(p => p.user.username !== this.currentUser);
+        const user = participant ? participant.user : null;
+        
+        if (user) {
+            document.getElementById('chatUserInitials').textContent = user.full_name.charAt(0).toUpperCase();
+            document.getElementById('chatUserName').textContent = user.full_name;
+            document.getElementById('chatUserStatus').textContent = `@${user.username}`;
+        }
+    }
+    
+    async loadMessages() {
+        if (!this.currentConversation) return;
+        
+        try {
+            const response = await fetch(`/interactions/api/conversations/${this.currentConversation.id}/messages/`);
+            const messages = await response.json();
+            
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = '';
+            
+            messages.forEach(message => {
+                this.addMessageToChat(message);
+            });
+            
+            // Scroll to bottom
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+        } catch (error) {
+            console.error('Error loading messages:', error);
+        }
+    }
+    
+    addMessageToChat(message) {
+        const chatMessages = document.getElementById('chatMessages');
+        const isSent = message.sender.username === this.currentUser;
+        
+        const messageEl = document.createElement('div');
+        messageEl.className = `message-bubble ${isSent ? 'sent' : 'received'} p-3`;
+        messageEl.innerHTML = `
+            <p class="text-sm">${this.escapeHtml(message.content)}</p>
+            <p class="text-xs mt-1 opacity-70">${new Date(message.sent_at).toLocaleTimeString()}</p>
+        `;
+        
+        chatMessages.appendChild(messageEl);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    sendMessage() {
+        const input = document.getElementById('messageInput');
+        const content = input.value.trim();
+        
+        if (!content || !this.currentConversation) return;
+        
+        this.sendWebSocketMessage({
+            type: 'send_message',
+            conversation_id: this.currentConversation.id,
+            content: content
+        });
+        
+        input.value = '';
+        this.stopTyping();
+    }
+    
+    handleTyping() {
+        if (!this.currentConversation) return;
+        
+        if (!this.isTyping) {
+            this.isTyping = true;
+            this.sendWebSocketMessage({
+                type: 'typing_start',
+                conversation_id: this.currentConversation.id
+            });
+        }
+        
+        clearTimeout(this.typingTimeout);
+        this.typingTimeout = setTimeout(() => {
+            this.stopTyping();
+        }, 3000);
+    }
+    
+    stopTyping() {
+        if (this.isTyping && this.currentConversation) {
+            this.isTyping = false;
+            this.sendWebSocketMessage({
+                type: 'typing_stop',
+                conversation_id: this.currentConversation.id
+            });
+        }
+        clearTimeout(this.typingTimeout);
+    }
+    
+    sendWebSocketMessage(data) {
+        if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
+            this.websocket.send(JSON.stringify(data));
+        }
+    }
+    
+    async startConversationWithUser(username) {
+        try {
+            const response = await fetch('/interactions/api/conversations/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    participants: [username],
+                    conversation_type: 'direct'
+                })
+            });
+            
+            if (response.ok) {
+                const conversation = await response.json();
+                await this.loadConversations();
+                this.selectConversation(conversation.id);
+                
+                // Handle pending message from post share
+                this.handlePendingMessage();
+            }
+        } catch (error) {
+            console.error('Error starting conversation:', error);
+        }
+    }
+    
+    handlePendingMessage() {
+        const pendingMessage = localStorage.getItem('pending_message');
+        if (pendingMessage) {
+            const messageData = JSON.parse(pendingMessage);
+            const messageInput = document.getElementById('messageInput');
+            
+            if (messageData.type === 'post_share' && messageData.post_content) {
+                messageInput.value = `📝 Sharing a post: "${messageData.post_content}"`;
+                messageInput.focus();
+            }
+            
+            localStorage.removeItem('pending_message');
+        }
+    }
+    
+    showNewChatModal() {
+        document.getElementById('newChatModal').classList.remove('hidden');
+        document.getElementById('userSearchInput').focus();
+    }
+    
+    closeNewChatModal() {
+        document.getElementById('newChatModal').classList.add('hidden');
+        document.getElementById('userSearchInput').value = '';
+        document.getElementById('userSearchResults').innerHTML = '';
+    }
+    
+    getCsrfToken() {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+        return csrfToken ? csrfToken.value : '';
+    }
+    
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+}
+
+// Global functions
+function showNewChatModal() {
+    chatApp.showNewChatModal();
+}
+
+function closeNewChatModal() {
+    chatApp.closeNewChatModal();
+}
+
+function sendMessage() {
+    chatApp.sendMessage();
+}
+
+// Initialize chat app
+let chatApp;
+document.addEventListener('DOMContentLoaded', () => {
+    chatApp = new SimpleChatApp();
+});
+</script>
+{% endblock %}

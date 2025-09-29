@@ -92,6 +92,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'bizbook_platform.context_processors.globals',
             ],
         },
     },
@@ -132,6 +133,12 @@ if 'test' in sys.argv:
             'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
             'LOCATION': 'test-cache'
         }
+    }
+    # Disable migrations for problematic apps during tests to speed up and avoid
+    # SQLite limitations with raw SQL migrations. Django will create tables from
+    # current models state (syncdb-style) for these apps.
+    MIGRATION_MODULES = {
+        'interactions': None,
     }
     TESTING = True
 else:
@@ -185,6 +192,13 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 
+# Static version for cache-busting in templates
+STATIC_VERSION = os.environ.get('STATIC_VERSION', 'dev')
+
+# WhiteNoise development settings: serve fresh assets from finders without collectstatic
+WHITENOISE_AUTOREFRESH = True
+WHITENOISE_USE_FINDERS = True
+
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -232,30 +246,49 @@ CORS_ALLOWED_ORIGINS = [
 
 CORS_ALLOW_CREDENTIALS = True
 
-# Channels Configuration
-CHANNEL_LAYERS = {
-    'default': {
-        'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        'CONFIG': {
-            "hosts": [('127.0.0.1', 6379)],
-        },
-    },
-}
+REDIS_URL = config('REDIS_URL', default='redis://127.0.0.1:6379/0')
 
-# Cache Configuration
-CACHES = {
-    'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',
-        'LOCATION': 'redis://127.0.0.1:6379/1',
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+# Channels Configuration (Redis in production, memory in tests/dev fallback)
+if TESTING:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                'hosts': [REDIS_URL],
+                'capacity': 1500,
+                'expiry': 10,
+            },
+        },
+    }
+
+# Cache Configuration (Redis cache when available)
+if TESTING:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'default-test-cache'
         }
     }
-}
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django_redis.cache.RedisCache',
+            'LOCATION': REDIS_URL.replace('/0', '/1'),
+            'OPTIONS': {
+                'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            }
+        }
+    }
 
-# Celery Configuration
-CELERY_BROKER_URL = 'redis://localhost:6379'
-CELERY_RESULT_BACKEND = 'redis://localhost:6379'
+# Celery Configuration (follow REDIS_URL base)
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default=REDIS_URL)
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default=REDIS_URL)
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
@@ -367,3 +400,28 @@ LOGGING = {
 GEOIP_PATH = BASE_DIR / 'geoip'
 GEOIP_CITY = 'GeoLite2-City.mmdb'
 GEOIP_COUNTRY = 'GeoLite2-Country.mmdb'
+
+# Channels Configuration for WebSocket Support
+ASGI_APPLICATION = 'bizbook_platform.asgi.application'
+
+# Chat System Configuration
+CHAT_SETTINGS = {
+    'MAX_MESSAGE_LENGTH': 4000,
+    'MAX_FILE_SIZE_MB': 100,
+    'ALLOWED_FILE_TYPES': [
+        'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+        'video/mp4', 'video/avi', 'video/mov',
+        'audio/mp3', 'audio/wav', 'audio/ogg',
+        'application/pdf', 'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ],
+    'MESSAGE_ENCRYPTION': True,
+    'AUTO_DELETE_DAYS': 0,  # 0 means no auto-deletion
+    'TYPING_INDICATOR_TIMEOUT': 3,  # seconds
+}
+
+# Security Settings for Chat
+SECURE_SSL_REDIRECT = False  # Set to True in production
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True

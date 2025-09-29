@@ -7,7 +7,7 @@ from django.utils.decorators import method_decorator
 from django.db.models import Q, Count, Sum, Avg, F
 from django.core.paginator import Paginator
 from django.urls import reverse_lazy
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from datetime import datetime, timedelta
 import json
@@ -680,12 +680,10 @@ def business_page(request, slug):
     return render(request, 'business/public_profile.html', context)
 
 
-@csrf_exempt
 @login_required
+@require_http_methods(["POST"])
 def follow_business(request):
     """Follow/Unfollow business via AJAX"""
-    if request.method != 'POST':
-        return JsonResponse({'error': 'Invalid method'}, status=405)
     
     try:
         data = json.loads(request.body)

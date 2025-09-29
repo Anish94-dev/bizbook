@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .result { 
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>Video Orientation Test Results</h1>
+    
+    <div class="section">
+        <h3>✅ Fixed Issues:</h3>
+        <div class="result success">
+            <strong>Video Processing:</strong> Updated video_utils.py to return width/height in all processing paths
+        </div>
+        <div class="result success">
+            <strong>Database Update:</strong> Corrected dimensions for all existing reels:
+            <ul>
+                <li><strong>dsd:</strong> 720x1280 (portrait) - was showing as portrait, now correct</li>
+                <li><strong>rgsbsr:</strong> 720x720 (square) - was showing as portrait, now shows as square</li>
+                <li><strong>ugthugythu:</strong> 1280x720 (landscape) - was showing as portrait, now shows as landscape</li>
+                <li><strong>haha:</strong> 1280x720 (landscape) - was showing as portrait, now shows as landscape</li>
+            </ul>
+        </div>
+        <div class="result success">
+            <strong>Upload Redirect:</strong> All uploads now redirect to /accounts/feed/ (home page)
+        </div>
+    </div>
+    
+    <div class="section">
+        <h3>📱 Current Video Orientations in Feed:</h3>
+        <div class="result info">
+            <strong>Portrait Videos:</strong> Will display in tall, narrow containers (9:16 aspect ratio, max 400px wide)
+        </div>
+        <div class="result info">
+            <strong>Landscape Videos:</strong> Will display in wide containers (16:9 aspect ratio, full width)
+        </div>
+        <div class="result info">
+            <strong>Square Videos:</strong> Will display in square containers (1:1 aspect ratio, max 400px)
+        </div>
+    </div>
+    
+    <div class="section">
+        <h3>🧪 Test New Upload:</h3>
+        <p>Try uploading a new video to test the complete workflow:</p>
+        <ol>
+            <li>Go to <a href="/accounts/feed/" target="_blank">Main Feed</a></li>
+            <li>Click "Create Reel" button</li>
+            <li>Upload a landscape video (wider than tall)</li>
+            <li>Check that it displays correctly in landscape format</li>
+            <li>Verify redirect goes to /accounts/feed/</li>
+        </ol>
+    </div>
+    
+    <div class="section">
+        <h3>🔗 Navigation:</h3>
+        <a href="/accounts/feed/" target="_blank" style="margin-right: 20px;">Main Feed</a>
+        <a href="/content/reels/" target="_blank" style="margin-right: 20px;">Reels Feed</a>
+        <a href="/video_orientation_test.html" target="_blank">Visual Orientation Demo</a>
+    </div>
+</body>
+</html>
